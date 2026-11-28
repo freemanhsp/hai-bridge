@@ -91,7 +91,7 @@ export async function startDevicePublisher(pair, { port = 0, config, intervalMs 
   } catch (error) { await close(); throw error; }
 }
 export async function startDeviceClient(pair, { port = 0, tlsPort, token, config, idleTimeoutMs = 120000,
-  now = Date.now, monotonic = () => performance.now(), request = deviceControlRequest } = {}) {
+  now = Date.now, monotonic = () => performance.now(), request = deviceControlRequest, localControl, observeRequest, beforeClose } = {}) {
   const { trust, identity } = pair;
   const abort = new AbortController();
   let cached, authenticating;
@@ -127,7 +127,7 @@ export async function startDeviceClient(pair, { port = 0, tlsPort, token, config
     return authenticating;
   }
   const service = await startApplicationClient({ server_name: trust.server_name }, { port, tlsPort, token, idleTimeoutMs,
-    security: deviceTlsOptions(trust), getAuthorization,
+    security: deviceTlsOptions(trust), getAuthorization, localControl, observeRequest, beforeClose,
     allowRequest: req => !req.url.startsWith('/bridge/'),
     onUnauthorized(authorization) { if (authorization === 'Bearer ' + cached?.session_token) cached = undefined; },
     closeExtra() { abort.abort(); cached = undefined; } });

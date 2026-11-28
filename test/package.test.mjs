@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -46,10 +46,16 @@ test('version comes from package metadata and works without config from unrelate
 });
 
 test('pack allowlist rejects unexpected files and missing runtime entrypoints', () => {
-  const required = ['package.json', 'README.md', 'bin/hai-bridge.mjs', 'bin/haib.mjs', 'src/version.mjs', 'src/dev.mjs'].map(path => ({ path }));
+  const required = ['package.json', 'README.md', 'bin/hai-bridge.mjs', 'bin/haib.mjs', 'src/version.mjs', 'src/dev.mjs',
+    'src/agents/codex.mjs', 'src/agents/registry.mjs', 'src/cli/haib-args.mjs', 'src/runtime/local-protocol.mjs',
+    'src/runtime/local-http.mjs', 'src/runtime/bridge-state.mjs', 'src/runtime/shared-bridge.mjs',
+    'src/runtime/agent-session.mjs', 'src/cli/haib.mjs', 'src/observability/statistics.mjs', 'src/observability/http.mjs',
+    'src/observability/history.mjs', 'src/observability/runtime.mjs', 'src/ui/format.mjs', 'src/ui/panel.mjs'].map(path => ({ path }));
   validatePackedFiles(required);
   for (const path of ['.local/client.json', 'mydocs/note.md', 'explore/test.mjs', 'test/dev.test.mjs',
-    'scripts/pack.mjs', 'bin/unknown.mjs', '.env', 'src/.secret.mjs', 'src/private.key', '../src/version.mjs']) {
+    'scripts/pack.mjs', 'bin/unknown.mjs', '.env', 'src/.secret.mjs', 'src/private.key', '../src/version.mjs',
+    'src/private/x.mjs', 'src/runtime/nested/x.mjs', 'src/runtime/private.json', 'src/agents/../version.mjs',
+    'src/observability/nested/x.mjs', 'src/observability/metrics.json', 'src/ui/nested/x.mjs', 'src/ui/private.json']) {
     assert.throws(() => validatePackedFiles([...required, { path }]), /outside/);
   }
   assert.throws(() => validatePackedFiles(required.slice(1)), /missing/);
@@ -92,6 +98,10 @@ test('actual offline pack excludes private assets, supplies SHA-256 and preserve
   assert.equal(release.node_required, '>=22');
   assert.ok(release.files.includes('src/bridge.mjs'));
   assert.ok(release.files.includes('bin/haib.mjs'));
+  for (const file of ['src/agents/codex.mjs', 'src/agents/registry.mjs', 'src/cli/haib-args.mjs', 'src/runtime/local-protocol.mjs',
+    'src/runtime/local-http.mjs', 'src/runtime/bridge-state.mjs', 'src/runtime/shared-bridge.mjs',
+    'src/runtime/agent-session.mjs', 'src/cli/haib.mjs', 'src/observability/statistics.mjs', 'src/observability/http.mjs',
+    'src/observability/history.mjs', 'src/observability/runtime.mjs', 'src/ui/format.mjs', 'src/ui/panel.mjs']) assert.ok(release.files.includes(file));
   for (const file of ['src/device-config.mjs', 'src/device-auth.mjs', 'src/device-transport.mjs', 'src/device-registry.mjs',
     'src/device-identity.mjs', 'src/device-store.mjs', 'src/device-enrollment.mjs', 'src/device-checks.mjs']) assert.ok(release.files.includes(file));
   assert.equal(release.files.some(file => /^([.]|mydocs|test|explore|scripts)/.test(file)), false);
@@ -132,6 +142,15 @@ test('actual tarball installs offline into isolated prefix and its bin runs away
   const packageRoot = process.platform === 'win32' ? path.join(prefix, 'node_modules', 'hai-bridge')
     : path.join(prefix, 'lib', 'node_modules', 'hai-bridge');
   const installedCli = path.join(packageRoot, 'bin', 'hai-bridge.mjs');
+  // These imports resolve from the installed package, not the source tree.
+  for (const file of ['src/agents/codex.mjs', 'src/agents/registry.mjs', 'src/cli/haib-args.mjs', 'src/runtime/local-protocol.mjs',
+    'src/runtime/local-http.mjs', 'src/runtime/bridge-state.mjs', 'src/runtime/shared-bridge.mjs',
+    'src/runtime/agent-session.mjs', 'src/cli/haib.mjs', 'src/observability/statistics.mjs', 'src/observability/http.mjs',
+    'src/observability/history.mjs', 'src/observability/runtime.mjs', 'src/ui/format.mjs', 'src/ui/panel.mjs']) {
+    const { stdout } = await execute(process.execPath, ['--input-type=module', '-e',
+      'await import(' + JSON.stringify(pathToFileURL(path.join(packageRoot, file)).href) + '); console.log("MODULE_OK")'], { cwd });
+    assert.equal(stdout.trim(), 'MODULE_OK');
+  }
   const shim = process.platform === 'win32' ? path.join(prefix, 'hai-bridge.cmd') : path.join(prefix, 'bin', 'hai-bridge');
   await fs.access(shim);
   await fs.access(process.platform === 'win32' ? path.join(prefix, 'haib.cmd') : path.join(prefix, 'bin', 'haib'));
@@ -144,7 +163,7 @@ test('actual tarball installs offline into isolated prefix and its bin runs away
     const { stdout } = await execute(shim, ['--version'], { cwd });
     assert.equal(stdout.trim(), 'hai-bridge ' + VERSION);
     const shortHelp = await execute(path.join(prefix, 'bin', 'haib'), ['--help'], { cwd });
-    assert.match(shortHelp.stdout, /haib is shorthand/);
+    assert.match(shortHelp.stdout, /shared bridge and independent tools/);
   }
 });
 

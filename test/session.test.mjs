@@ -339,9 +339,9 @@ test('offline installed package can setup and start one synthetic Codex off-sour
   assert.equal(captured.cwd, project); assert.equal(captured.hasToken, true); assert.ok(captured.args.includes('--help'));
   assert.match(stderr, /HAI session: stopped/); assert.equal((stdout + stderr + JSON.stringify(captured.args)).includes(config.token), false);
   await released(config);
-  // New alias + config pointer uses exactly the same owner, cwd and cleanup path.
+  // Legacy combined start + config pointer retains the same owner, cwd and cleanup path.
   await execute(process.execPath, [cli, 'use-client', '--client-config', file, '--profile-dir', profile], { cwd: project });
-  await execute(process.execPath, [path.join(prefix, 'node_modules/hai-bridge/bin/haib.mjs'), '--profile-dir', profile, '--', 'exec', '--ignore-user-config', '--help'],
+  await execute(process.execPath, [cli, 'start', '--profile-dir', profile, '--', 'exec', '--ignore-user-config', '--help'],
     { cwd: project, timeout: 20000, env: { ...process.env, PATH: shimRoot + path.delimiter + process.env.PATH, HAI_CODEX_EXECUTABLE: codex, HAI_TEST_REPORT: report } });
   const short = JSON.parse(await fs.readFile(report));
   assert.equal(short.cwd, project); assert.equal(short.hasToken, true);

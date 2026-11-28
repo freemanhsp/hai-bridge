@@ -10,6 +10,7 @@ import { createBridge, stripHeaders, tokenMatches } from './bridge.mjs';
 import { validatePort, validateToken } from './config.mjs';
 import { SERVER_NAME, HAI_SERVER_NAME, EXPERIMENT, HAI_PAIRING } from './app-identity.mjs';
 import { applicationCredentialReaders } from './app-config.mjs';
+import { observeHttpRequest } from './observability/http.mjs';
 
 const pinOf = cert => createHash('sha256').update(cert.raw).digest('hex');
 export async function listen(server, port = 0) {
@@ -82,39 +83,52 @@ async function startTlsPublisher(pair, handler, { port, stats, close: closeUpstr
   catch (error) { await close(); throw error; }
 }
 
-export async function startMockClient(pair, { tlsPort, port = 0, idleTimeoutMs = 3000 } = {}) {
+export async function startMockClient(pair, { tlsPort, port = 0, idleTimeoutMs = 3000, localControl, observeRequest, beforeClose } = {}) {
   if (pair.experiment !== EXPERIMENT || pair.server_name !== SERVER_NAME) throw new Error('Mock client requires an isolated mock pair');
-  return startApplicationClient(pair, { tlsPort, port, idleTimeoutMs, token: DEV_TOKEN });
+  return startApplicationClient(pair, { tlsPort, port, idleTimeoutMs, token: DEV_TOKEN, localControl, observeRequest, beforeClose });
 }
 
-export async function startHaiClient(pair, { tlsPort, port = 0, idleTimeoutMs = 120000, token } = {}) {
+export async function startHaiClient(pair, { tlsPort, port = 0, idleTimeoutMs = 120000, token, localControl, observeRequest, beforeClose } = {}) {
   if (pair.experiment !== HAI_PAIRING || pair.server_name !== HAI_SERVER_NAME || token === DEV_TOKEN) throw new Error('HAI client requires a dedicated real pairing and private token');
-  return startApplicationClient(pair, { tlsPort, port, idleTimeoutMs, token });
+  return startApplicationClient(pair, { tlsPort, port, idleTimeoutMs, token, localControl, observeRequest, beforeClose });
 }
 
 export async function startApplicationClient(pair, { tlsPort, port, idleTimeoutMs, token,
   security = clientTlsOptions(pair), getAuthorization = async () => 'Bearer ' + token,
-  allowRequest = () => true, onUnauthorized = () => {}, closeExtra = () => {} }) {
+  allowRequest = () => true, onUnauthorized = () => {}, closeExtra = () => {}, localControl, observeRequest, beforeClose }) {
   validateToken(token);
   validatePort(tlsPort, 'TLS tunnel port');
+  if (localControl !== undefined && typeof localControl !== 'function') throw new Error('Invalid local control hook');
+  if (observeRequest !== undefined && typeof observeRequest !== 'function') throw new Error('Invalid request observer');
+  if (beforeClose !== undefined && typeof beforeClose !== 'function') throw new Error('Invalid close hook');
   const outgoing = new Set();
+  let isClosing = false;
   const server = http.createServer((req, res) => {
+    if (isClosing) { req.resume(); res.writeHead(503).end(); return; }
+    if (localControl) {
+      try { if (localControl(req, res) === true) return; }
+      catch { req.resume(); res.writeHead(503).end(); return; }
+    }
+    const observation = observeHttpRequest(observeRequest, req, res, () => isClosing);
+    const send = (status, body = '', headers) => { observation.status(status); observation.output(Buffer.byteLength(body)); res.writeHead(status, headers).end(body); };
     if (!tokenMatches(req.headers.authorization, 'Bearer ' + token)) {
       req.resume();
-      res.writeHead(401, { 'content-type': 'application/json' }).end('{"error":{"code":"application_client_unauthorized"}}');
+      observation.reject('local_auth');
+      send(401, '{"error":{"code":"application_client_unauthorized"}}', { 'content-type': 'application/json' });
       return;
     }
     if (!req.url?.startsWith('/') || req.url.startsWith('//')
         || /[\\%]/.test(req.url.split('?')[0]) || req.url.split('?')[0].split('/').includes('..')) {
       req.resume();
-      res.writeHead(400).end();
+      observation.reject('local_route'); send(400);
       return;
     }
-    if (!allowRequest(req)) { req.resume(); res.writeHead(404).end(); return; }
+    if (!allowRequest(req)) { req.resume(); observation.reject('local_route'); send(404); return; }
+    observation.accept();
     forward().catch(() => {
       req.resume();
-      if (!res.destroyed && !res.headersSent) res.writeHead(503, { 'content-type': 'application/json' })
-        .end('{"error":{"code":"application_authentication_unavailable"}}');
+      observation.failure('auth_unavailable');
+      if (!res.destroyed && !res.headersSent) send(503, '{"error":{"code":"application_authentication_unavailable"}}', { 'content-type': 'application/json' });
     });
     async function forward() {
     // Authenticate before sending bytes; never retry a data request after a 401/transport error.
@@ -126,20 +140,28 @@ export async function startApplicationClient(pair, { tlsPort, port, idleTimeoutM
     let bytes = 0;
     const limiter = new Transform({ transform(chunk, encoding, callback) {
       bytes += chunk.length;
+      observation.input(chunk.length);
       callback(bytes > 67108864 ? new Error('Request too large') : null, chunk);
     } });
     const fail = (code = 502) => {
+      observation.failure(code === 504 ? 'timeout' : code === 413 ? 'too_large' : 'upstream_error');
       if (res.destroyed || res.writableEnded) return;
       if (res.headersSent) res.destroy();
-      else res.writeHead(code, { 'content-type': 'application/json' }).end('{"error":{"code":"application_tls_transport_failed"}}');
+      else send(code, '{"error":{"code":"application_tls_transport_failed"}}', { 'content-type': 'application/json' });
     };
     const upstream = https.request({ ...security, hostname: '127.0.0.1', port: tlsPort,
       path: req.url, method: req.method, headers }, reply => {
       if (reply.statusCode === 401) onUnauthorized(authorization);
       if (res.destroyed) { reply.destroy(); return; }
+      observation.status(reply.statusCode);
+      reply.once('aborted', () => observation.failure('upstream_error'));
+      reply.once('error', () => observation.failure('upstream_error'));
       res.writeHead(reply.statusCode, stripHeaders(reply.headers, true));
       res.flushHeaders();
-      pipeline(reply, res, () => {});
+      if (observation.enabled) {
+        const counter = new Transform({ transform(chunk, encoding, callback) { observation.output(chunk.length); callback(null, chunk); } });
+        pipeline(reply, counter, res, () => {});
+      } else pipeline(reply, res, () => {});
     });
     outgoing.add(upstream);
     upstream.once('close', () => outgoing.delete(upstream));
@@ -161,9 +183,17 @@ export async function startApplicationClient(pair, { tlsPort, port, idleTimeoutM
   server.headersTimeout = Math.min(60000, idleTimeoutMs);
   let closing;
   const close = () => closing ||= (async () => {
+    isClosing = true;
     closeExtra();
     for (const req of outgoing) req.destroy();
-    await closeServer(server);
+    try {
+      if (beforeClose) {
+        // Destroy active responses while keeping the listening port owned until history has drained.
+        server.closeAllConnections?.();
+        await new Promise(resolve => setImmediate(resolve));
+        await beforeClose();
+      }
+    } finally { await closeServer(server); }
   })();
   try {
     const localPort = await listen(server, port);

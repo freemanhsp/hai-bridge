@@ -37,6 +37,7 @@ export async function assertPortFree(port) {
 
 export async function runApplication(config, { signals = process, onEvent = () => {}, onListening,
   spawnProcess = spawn, executable = 'ssh', pause, now, childStopOptions,
+  bindClientFirst = false,
   startPublisher = config.transport === DEVICE_TRANSPORT ? startDevicePublisher : config.mode === 'hai' ? startHaiPublisher : startMockPublisher,
   startClient = config.transport === DEVICE_TRANSPORT ? startDeviceClient : config.mode === 'hai' ? startHaiClient : startMockClient } = {}) {
   applicationSshArguments(config); // Reject transport downgrade before binding or spawning.
@@ -51,13 +52,15 @@ export async function runApplication(config, { signals = process, onEvent = () =
   };
   signals.once('SIGINT', stop); signals.once('SIGTERM', stop);
   try {
-    if (config.role === 'client') await assertPortFree(config.tunnelPort);
+    if (config.role === 'client' && !bindClientFirst) await assertPortFree(config.tunnelPort);
     if (stopping) return 0;
     service = config.role === 'publisher' ? await startPublisher(config.pair, { port: config.appPort, config,
       logger(event) {
         if (['device_tls', 'device_auth'].includes(event.event)) void observe(onEvent, { ...event, transport: config.transport, role: config.role }).catch(() => {});
       } })
       : await startClient(config.pair, { port: config.localPort, tlsPort: config.tunnelPort, token: config.token, config });
+    // Shared mode arbitrates ownership by its actual HTTP bind, not tunnel preflight.
+    if (config.role === 'client' && bindClientFirst && !stopping) await assertPortFree(config.tunnelPort);
     if (stopping) return 0;
     await emit('listening', { loopback_port: service.port, end_to_end: 'not_checked' });
     await observe(onListening, service);

@@ -1,4 +1,29 @@
-# 日常单命令启动（0.5.1）
+# 日常启动（0.6.0，共享桥接）
+
+已有成功设备按[一次升级与检查](shared-upgrade.md)更新程序，保留原client.json/设备目录/SSH身份，不重新登记，A/ECS不改。0.6.0的裸haib不再启动Codex；旧hai-bridge start仍兼容。
+
+Windows需要Node22+、npm、OpenSSH Client、Codex。升级脚本成功后已通过use-client记住原配置；手动安装时执行一次 hai-bridge.cmd use-client --client-config '原client.json绝对路径'。原配置与设备目录必须继续留在原位置。
+
+~~~powershell
+# 专用桥接终端，保持打开；TTY默认显示只读面板
+haib.cmd
+# 每个项目终端，桥接已运行后
+cd 'F:/codes/你的项目'
+haib.cmd codex
+# 状态仅查本地，不访问HAI；--check显式检查完整链路
+haib.cmd status
+haib.cmd status --check
+~~~
+
+多个Codex只共享一个B桥接；退出单个工具不结束其他工具或桥接。重复裸haib核验同配置实例后退出，不重复启动隧道。退出桥接请在其自有终端Ctrl-C；不会杀其他工具/未知监听。工具启动缺少桥接时安全失败并提示先运行haib，不偷偷启动第二个实例。不要同时另开同端口connect-app/start。
+
+只读：haib.cmd codex -- --sandbox read-only；指定项目：haib.cmd codex --project 'F:/codes/你的项目'；非TTY/plain/JSON降级见[面板](haib-tui.md)。Windows workspace-write/MXC默认值和用户显式选择保留，管理策略由Codex强制执行。实际模型任务计费，文件/命令执行发生在B；不在凭据目录开工具。
+
+Mac A保持原HAI、VPN和真实publisher运行；已保存正确默认项时源码目录 npm run publish，否则 publish-app --server-config 原server.json。不生成新邀请或A实例。Mac/Linux B命令去掉.cmd，但需各自安装/身份/独立验收；不能复用Windows实测标签。[历史保存](haib-history.md)位于B个人profile，不在项目/安装目录。
+
+本机合成检查不证明Windows TTY/ACL或真实工具任务。可选在线help只是GET/参数检查，不证明读写权限。旧start仍合并桥接+Codex；Claude Code未实现。[命令详解](haib-shared-usage.md)。
+
+## 以下是0.5.1旧包日常说明（历史，不用于0.6.0裸haib）
 
 B 上的工具读写 B 本地项目，模型请求沿既有 B→ECS→A→HAI 路径转发。Mac 不启用 Remote Login，ECS 不部署 Bridge 应用，不修改 VPN/MDM 或全局 Codex 配置。
 

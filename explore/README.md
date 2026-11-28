@@ -2,6 +2,13 @@
 
 本目录保存验证猜想时的脚本、脱敏结果和结论。已归档实验保留独立入口，不由正式运行代码导入。
 
+- [2026-11-26：0.6.0 T06集中交付/离线安装与Node22/24各320项回归](2026-11-26-haib-shared-delivery/README.md)
+
+- [2026-11-26：0.6.0 T05轻量TUI与Node22/24各312项回归](2026-11-26-haib-tui/README.md)
+- [2026-11-26：0.6.0 T04统计/安全历史与Node22/24各297项回归](2026-11-26-haib-statistics-history/README.md)
+- [2026-11-26：0.6.0 T03独立工具/新haib与Node22/24各270项回归](2026-11-26-haib-independent-tools/README.md)
+- [2026-11-26：0.6.0 T02共享运行时与Node22/24各254项回归](2026-11-26-haib-shared-runtime/README.md)
+- [2026-11-26：0.6.0 T01基础模块与Node22/24各233项回归](2026-11-26-haib-foundation/README.md)
 - [2026-11-25：Windows真实本地任务、临时快捷函数与0.5.1封装](2026-11-25-windows-launcher/README.md)
 - [2026-11-25：个人设备v2、服务器证书续订与176项本机回归](2026-11-25-device-auth/README.md)
 

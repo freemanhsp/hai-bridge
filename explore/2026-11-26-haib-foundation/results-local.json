@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "evidence": "assistant-summary-local-automated-tests-not-raw-stdout",
+  "date": "2026-11-26",
+  "platform": "darwin",
+  "version": "0.5.1",
+  "target_version": "0.6.0",
+  "batch": "T01-foundation-only",
+  "base_commit": "5b0491a",
+  "working_tree_committed": false,
+  "legacy_haib_semantics_unchanged": true,
+  "real_hai": "not_called",
+  "real_ssh": "not_started",
+  "new_delivery_package": false,
+  "results": [
+    { "node": "24.14.0", "npm": "11.9.0", "openssl": "OpenSSL 3.6.4", "tests": 233, "passed": 233, "failed": 0, "skipped": 0, "syntax_modules": 61 },
+    { "node": "22.22.2", "npm": "10.9.7", "openssl": "LibreSSL 3.3.6", "tests": 233, "passed": 233, "failed": 0, "skipped": 0, "syntax_modules": 61 }
+  ],
+  "new_tests": { "argument_parser": 5, "agent_boundary": 2, "pure_local_protocol": 13 },
+  "offline_install": "temporary-synthetic-prefix-new-modules-and-legacy-commands-pass",
+  "not_implemented": ["shared_runtime", "HTTP_local_control_handler_and_rate_limiter", "concurrent_tool_launch", "metrics_and_history_writer", "TUI"],
+  "not_checked": ["new_Windows_end_to_end", "WSL", "other_Mac_B", "actual_TTY", "Windows_ACL", "VPN_sleep_resume", "A_outer_link_recovery", "long_term_stability"]
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "evidence": "assistant-summary-local-automated-tests-not-raw-stdout",
+  "date": "2026-11-26",
+  "platform": "darwin",
+  "version": "0.5.1",
+  "target_version": "0.6.0",
+  "batch": "T03-independent-tools-and-haib-dispatch",
+  "base_commit": "5b0491a",
+  "working_tree_committed": false,
+  "legacy_hai_bridge_start_unchanged": true,
+  "new_haib_dispatch_enabled_in_source": true,
+  "old_delivered_package_unchanged": true,
+  "real_hai": "not_called",
+  "real_ssh": "not_started",
+  "new_delivery_package": false,
+  "results": [
+    { "node": "24.14.0", "npm": "11.9.0", "openssl": "OpenSSL 3.6.4", "tests": 270, "passed": 270, "failed": 0, "skipped": 0, "syntax_modules": 69 },
+    { "node": "22.22.2", "npm": "10.9.7", "openssl": "LibreSSL 3.3.6", "tests": 270, "passed": 270, "failed": 0, "skipped": 0, "syntax_modules": 69 }
+  ],
+  "new_tests": { "agent_session_and_cli": 16 },
+  "actual_installed_processes": { "bridge_owners": 1, "simultaneous_tools": 2, "SSH_TCP_stubs": 1, "distinct_project_cwds": true },
+  "default_status_and_duplicate_upstream_requests": 0,
+  "tool_help_model_posts": 0,
+  "unknown_listener_received_bearer": false,
+  "synthetic_SSE_shutdown": "active-zero-single-post-no-replay-tools-not-killed",
+  "synthetic_v2_identity_changed_by_launch": false,
+  "remote_release": "not_checked",
+  "offline_install": "temporary-prefix-native-multi-process-cli-pass",
+  "initial_smoke": "direct-node-test-missing-npm_execpath-refused-packaging-then-npm-test-pass",
+  "not_implemented": ["metrics_and_history_writer", "TUI", "Claude_Code_adapter", "automatic_tool_permission_preflight"],
+  "not_checked": ["new_Windows_end_to_end", "WSL", "other_Mac_B", "actual_TTY", "Windows_ACL", "VPN_sleep_resume", "A_outer_link_recovery", "long_term_stability"]
+}

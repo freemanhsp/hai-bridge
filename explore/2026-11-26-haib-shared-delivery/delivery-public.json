@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "version": "0.6.0",
+  "filename": "hai-bridge-0.6.0-shared-delivery.tgz",
+  "sha256": "5cc6e7118e79fbc3bf6e9ff053b1c834426de180d3f5965a585776b67d8a5ab1",
+  "bytes": 202346,
+  "runtime_filename": "hai-bridge-0.6.0.tgz",
+  "runtime_sha256": "117a74f4b55b946d1a1671fc64d16f62b21156fc5c3de4879936f3dc7a737999",
+  "runtime_bytes": 189920,
+  "git_commit": "5b0491aad6ed4bf6de1a7af6fc710e00bd2de560",
+  "git_dirty": true,
+  "final_archive_extracted_installed_offline": true,
+  "final_installed_synthetic_checks": { "pass": 8, "fail": 0, "platform": "darwin", "node": "24.14.0", "real_hai": "not_called" },
+  "Windows_script_execution": "not_checked",
+  "credentials_included": false,
+  "commit_or_push": false
+}

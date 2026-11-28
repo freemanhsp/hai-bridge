@@ -1,5 +1,15 @@
 # 当前应用链路排障
 
+## 0.6.0共享入口先查本地
+
+专用终端haib仅开桥接；项目终端haib codex只开工具。缺少共享服务时先启动haib，不自动开第二个桥接。haib status默认仅读取经HMAC核验的本地状态，不访问HAI；haib status --check才显式检查TLS/health/models。ready缓存过期不等于掉线，starting仅表示连接尝试。Windows命令加.cmd。[新版用法](haib-shared-usage.md)。
+
+旧start/connect-app监听没有共享控制协议，新工具会安全拒绝；在旧服务自己的终端Ctrl-C，确认后启动新版，不强占或杀未知监听。已有同配置共享服务时重复haib核验后退出，不多开SSH；haib codex退出不停止桥接/其他工具。工具存在性检查失败不自动下载，显式权限仍由Codex管理策略强制执行。
+
+TUI/历史写入失败不要求关闭转发：查看haib status --json内persistence安全原因，[历史文件/锁边界](haib-history.md)。坏文件/未知锁不会自动删库或接管；日志不含提示词/回复/headers/原始stderr。默认交付脚本PASS只是替身检查，在线help不是读写预检；请按[一次升级检查](shared-upgrade.md)反馈安全报告，不传配置/密钥。
+
+## 既有应用链路与v2状态
+
 v2 app-device请先看[设备认证说明](device-auth.md)：pending需A核对指纹并批准；revoked需新身份/邀请；A重启后缓存会话可能先401，后续新请求自动认证（不重放模型POST）。A叶证书自动续订，根到期或签发密钥损坏需人工处理。设备状态损坏时拒绝服务；写锁不自动删除。check-device是显式mock在线批量检查，inspect-app/try-hai/check-app目前仅支持v1。
 
 下面主要适用于app-tls / 0.5.0；网络/端口与自有清理边界也适用于v2。旧Mac系统登录方案不继续部署。HAI、publisher各自前台运行，B用start或手动connect-app，勿在同端口重复启动。不修改VPN/MDM、公开转发端口或忽略证书校验来恢复。

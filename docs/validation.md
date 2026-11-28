@@ -1,5 +1,63 @@
 # 验证记录
 
+## 0.6.0 T06集中交付（2026-11-26）
+
+新增8项交付回归，Node24.14.0/npm11.9.0/OpenSSL3.6.4与Node22.22.2/npm10.9.7/LibreSSL3.3.6各320/320，无失败/跳过；npm run check各82模块通过。验证原配置JSON/身份元数据读取而不加载私钥、8项合成集中检查、取消/失败停止后续阶段与自有清理、在线help分支的注入替身、PowerShell静态安全路径、实际外层包文件/哈希及普通包隔离离线安装后执行交付脚本。
+
+发现并修复macOS临时目录/var与/private/var入口比较导致脚本未执行却退出0的问题；实际解压/安装回归覆盖。首次候选319/320保留为失败，不当作通过；最终结果见[安全摘要](../explore/2026-11-26-haib-shared-delivery/README.md)。版本0.6.0，基线HEAD5b0491a、dirty=true，未commit/push，普通包/外层包均不带凭据，旧0.5.1资产不覆盖。
+
+默认交付脚本替换TLS/设备/SSH为HTTP/readiness/TCP替身，以实际Node工具测试共享/隔离/统计/保存；本机没有真实HAI/ECS/模型/个人身份读取或安装变更。可选在线help必须显式选择，沿原身份/链路仅GET与Codex帮助，不推理；本机在线分支测试不是真实服务调用。PowerShell仅文本/结构检查，Windows执行、完整真实新CLI、TUI视觉/Ctrl-C/缩放、ACL/文件占用、WSL/其他B、VPN/休眠/A外链/长期稳定性仍未验。[升级步骤](shared-upgrade.md)。
+
+以下T01—T05的未发布/版本/测试数描述为各批当时历史，不覆盖成新版实测。
+
+T06另一次Node22并行候选为319/320、原因未定位，后续独立全量320/320；该间歇失败保留为待跟踪，不将所有运行都描述为稳定通过。
+
+## 0.6.0 T05轻量TTY面板（2026-11-26，未发布）
+
+最终Node24.14.0/npm11.9.0/OpenSSL3.6.4与Node22.22.2/npm10.9.7/LibreSSL3.3.6各312/312，无失败/跳过，79模块语法通过。新增15项：14UI/CLI/真实Writable测试和1实际合成桥接集成。首轮311/311通过后补恢复期间异步Writable错误保护，最终结果312，不跳过边界测试。
+
+固定模板/统计schema、UTF8保守显示宽度/窄矮窗口、计时/历史/最近事件、毒化字段不泄露、文本/JSON/非TTY/TERM=dumb降级、事件/resize不立即重画、输出阻塞暂停帧、信号/退出/启动错误一次恢复、UI失败不破坏桥接及真实Writable未完成回调/恢复期间错误均通过。真实本机合成HTTP/TLS桥接getter100次刷新，上游GET/POST和请求计数不增加；重复实例不获getter。离线安装含两个ui模块，白名单仍拒绝私密文件/子目录。旧start/独立工具回归保留。
+
+[安全摘要](../explore/2026-11-26-haib-tui/README.md)不是Windows报告或原始stdout。没有真实HAI/模型/ECS/SSH调用、个人安装/身份迁移或VPN/MDM改动；版本仍0.5.1，未commit/push或生成新版交付包。Windows Terminal/PowerShell/WSL字体/备用屏幕/缩放/Ctrl-C、ACL、VPN/休眠/A外链、强杀/掉电与长期运行未验。伪TTY/真实Writable不当作实机TUI效果证明。
+
+## 0.6.0 T04统计与安全历史（2026-11-26，未发布）
+
+新增27项（8统计/12历史/7集成）；本机Node24.14.0/npm11.9.0/OpenSSL3.6.4与Node22.22.2/npm10.9.7/LibreSSL3.3.6各297/297回归，无失败/跳过，76模块语法通过。共享haib启用本次/累计统计及有限JSON/JSONL；旧start/connect-app不启用观察/写入钩子，旧已交付包不变，版本暂仍0.5.1。
+
+覆盖received/accepted/唯一终止及model/probe/other分类、本地控制排除、有限安全schema、观察器失败隔离、认证前不提前消费正文、Unicode/压缩正文字节、四并发渐进SSE/取消/主动shutdown、429/503原样返回不重放。active只在内存；HTTP completed不当作模型任务成功，字节不折算token/费用。
+
+历史验证包括30秒周期及正常退出保存、累计恢复/初始化期间计数合并、串行原子替换/关闭后不再写入、3个各1MiB日志与256条队列上限、损坏/坏schema/权限/符号链接/目标改动/磁盘模拟/队列溢出禁用写入、旧资产及残留/替换锁保留。延迟最终保存期间HTTP监听仍由旧实例持有，后续拥有者正确恢复累计；既有临时离线包双工具测试同时检查metrics与写锁释放。桥接快照schema2/统计schema1，旧T03开发快照安全拒绝，HMAC线协议/设备身份不变。
+
+[安全摘要](../explore/2026-11-26-haib-statistics-history/README.md)由助手整理，不是原始stdout或Windows实机报告。没有真实HAI/模型/ECS/SSH调用、个人profile/凭据迁移、VPN/MDM改动、交付新包或commit/push；仅临时合成身份、回环HTTP/TLS、SSH/工具替身与离线安装。TUI未实现，Windows/WSL/Mac-B、NTFS替换与ACL、真实TTY、VPN/睡眠/A外链、掉电/强杀/长期稳定性未验证；残留锁不自动清理，不承诺零丢失/完整审计。T01—T03历史记录保留原值。
+
+## 0.6.0 T03独立工具与新haib源码入口（2026-11-26，未发布）
+
+新增16项独立启动/程序定位/CLI测试；本机Node24.14.0/npm11.9.0/OpenSSL3.6.4及Node22.22.2/npm10.9.7/LibreSSL3.3.6各270/270回归，69模块语法通过，git diff --check通过。旧start测试仍覆盖合并生命周期；旧已交付包不改变，新源码bin/haib已拆分，版本暂仍0.5.1。
+
+一个共享实例供两个不同项目工具使用：正常、非零、重复取消和启动失败不停止其他工具/桥接；实际临时离线包中的两个Node工具与一SSH TCP替身验证相同语义。缺桥接、缺工具、旧/陌生监听、错秘密/配置、模型缺失、私有/祖先/链接项目拒绝，不自动启动服务或下载。默认status/重复haib零上游，帮助/替身不发模型POST；合成SSE关闭取消一次、无重放，桥接退出不跨终端杀工具。v1/v2合成HAI均可启动，既有v2合成身份文件未修改。
+
+Windows参数分支保留显式read-only/backend，token仅在子进程环境，安全报告不含凭据或原错误。初次直接node --test单文件时，14项通过、离线打包项因没有npm_execpath按约拒绝；改用规定npm test后完整通过，不是产品网络/设备失败。
+
+[安全摘要](../explore/2026-11-26-haib-independent-tools/README.md)是助手汇总，不是Windows实机结果；没有真实HAI/ECS/SSH请求、个人身份迁移、VPN/MDM改动或commit/push。TUI/统计/持久化未实现，新Windows/WSL/Mac-B、多终端TTY、ACL、VPN/睡眠/外链与长期恢复另验。T01/T02历史记录不改写。
+
+## 0.6.0 T02内部共享运行时（2026-11-26，CLI未启用）
+
+新增21项（7状态/14运行时）；Node24.14.0/npm11.9.0/OpenSSL3.6.4与Node22.22.2/npm10.9.7/LibreSSL3.3.6均254/254、66个.mjs语法检查通过。临时离线安装含新增runtime模块，旧CLI及213+20项历史回归保留；未交付新Windows包，版本仍0.5.1，未commit/push。
+
+实际两个Node拥有者进程竞争只产生一HTTP服务/一自有TCP SSH替身；陌生监听、旧Bridge、错配置/token不接管、无Bearer泄露。状态/重复启动零上游，控制路由隔离，MAC/重放/大小/超时/限速/容量受限。就绪GET检查single-flight/5秒缓存，新attempt/过期作废旧ready，不因读取快照探测HAI；固定TLS失败不输出原错误或猜测证书原因。
+
+v1合成HAI/v2独立mock认证就绪通过；v2 mock SSE关闭取消一次/活动归零/不重放。observer/取消/重试耗尽/SSH停止超时/local close失败保持自有清理和不确定状态。没有真实HAI/ECS/SSH请求或个人身份/VPN/MDM改动，云端释放仍not_checked。
+
+[安全摘要](../explore/2026-11-26-haib-shared-runtime/README.md)不是原始stdout/Windows结果。独立多工具/新haib CLI、历史保存和TUI尚未实现；实际B平台、TTY/ACL、VPN/睡眠/A外链与长期恢复待独立验收。
+
+## 0.6.0 T01基础施工（2026-11-26，未发布）
+
+本机Node24.14.0/npm11.9.0/OpenSSL3.6.4及Node22.22.2/npm10.9.7/LibreSSL3.3.6均233/233回归通过；新增20项参数解析/Agent边界/纯本地控制协议测试，原213项保留。两环境npm run check均61个.mjs语法通过。实际临时离线打包/安装覆盖新增目录，旧CLI/start/haib和合成工具流程仍通过；git diff --check通过。
+
+版本仍0.5.1，新haib语义未接入。控制协议是纯模块测试，不是HTTP身份入口/竞争已上线；共享运行时、限速执行器、状态/统计保存、TUI与多工具均未完成。历史保存规则已批准写入[方案](haib-shared-plan.md)，不会采集正文/秘密。没有真实HAI/SSH/ECS请求、个人身份迁移、VPN/MDM修改或commit/push，旧干净程序包保留。
+
+[安全摘要](../explore/2026-11-26-haib-foundation/README.md)是助手汇总，不是Windows新结果；新Windows/WSL/Mac-B、TTY/ACL、VPN/睡眠/外链和长期稳定性待独立验证。
+
 ## Windows 实战与 0.5.1 封装（2026-11-25）
 
 证据来自用户终端日志与反馈，不是助手在Windows直接执行。Codex 0.171.0 / Node24.22.3 / win32，真实v2 provider为hai-bridge。首次完整验收显示read-only且读取命令被策略拒绝，原报告FAIL保留；Bridge能返回模型回复，不等于B工具权限正常。

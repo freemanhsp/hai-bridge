@@ -1,11 +1,12 @@
 # 文档索引
 
-2026-11-25：0.5.1封装 Windows 已实测的权限参数、新增 haib 与 use-client；独立 app-device v2、旧 app-tls 和既有出站 ECS 路径保留。本机模拟回归、Windows 用户工具任务反馈与新包待验收项分别记录；不继续历史系统登录方案。
+2026-11-26：0.6.0共享haib、独立多终端Codex、状态/TUI/统计与轻量历史，以及一次Windows升级交付。沿用既有配置/批准/A/ECS；默认合成检查，在线help需显式选择。旧0.5.1和真实工具用户反馈保留，不能冒充新版Windows验收；不继续历史系统登录方案。
 
 ## 当前使用与交付
 
 - [日常启动](daily-start.md)：Mac短命令、Windows配置选择/haib、启动与限制。
 - [现有 Windows 升级](windows-upgrade.md)：校验/只升级程序、复用已批准设备、持久 haib.cmd，不重装凭据。
+- [0.6.0一次升级与检查](shared-upgrade.md)：一个外层包、可信哈希、默认8项合成检查与可选在线help；没有模型任务重试。
 - [个人设备认证 v2](device-auth.md)：私密邀请、本机生成设备密钥、A批准/撤销、自动会话与服务器证书续订、B整批mock检查。
 - [v2一键验收与实战](device-acceptance.md)：复用已安装程序，一份独立B脚本串起mock、真实登记/批准、推理与本地Codex任务；首次配对有两个暂停点。
 - [安装与版本](installation.md)：普通包白名单、哈希、离线安装、同版本不同构建。
@@ -17,10 +18,14 @@
 
 ## 开发与证据
 
+- [轻量TTY面板](haib-tui.md)：只读快照、文本/JSON降级、窄窗口、背压与退出恢复；Windows视觉待验。
+- [0.6.0共享桥接方案](haib-shared-plan.md)：T01—T06实现与交付边界。
+- [统计与轻量历史](haib-history.md)：本次/累计、metrics.json、三文件JSONL轮转、写锁/损坏保护与未验证限制。
+- [共享haib使用](haib-shared-usage.md)：独立桥接、多项目Codex、status/--check及与旧0.5.1包的区别。
 - [纯本机开发](development.md)：dev合成服务、默认回归、测试隔离。
 - [应用mock CLI](application-cli.md)与[应用TLS实验](application-tls-validation.md)：独立mock验证，不冒充真实任务。
 - [验证记录](validation.md)：实测、用户报告、历史与未验证项。
-- [推进顺序](roadmap.md)与[下一次开发任务](next-development.md)：当前实现已分批归档；下一批无模型权限预检、v2诊断与独立平台验收。
+- [推进顺序](roadmap.md)与[下一次开发任务](next-development.md)：新版Windows集中报告/TUI观察优先；权限预检/v2诊断另排。
 - [探索索引](../explore/README.md)：原始历史资产和安全测试汇总。
 
 ## 历史入口

@@ -1,6 +1,8 @@
 # 本地安装与版本交付
 
-当前可安装版本 hai-bridge 0.5.1，需要 Node.js 22+ 和 npm；真实中转另需 OpenSSH。没有第三方 npm 依赖，不捆绑 Node.js。package.json 保留 private=true，本流程不发布 npm、不上传 GitHub，也不复制 HAI/SSH/桥接凭证。已有真实配对的日常使用见[单命令启动](daily-start.md)。
+2026-11-26：当前0.6.0将haib拆分为独立共享桥接/工具，包含TUI、累计历史与[Windows一次升级](shared-upgrade.md)。沿用原配置/批准，不改A/ECS。程序不会自动更新到其他设备；核对具体包哈希/HEAD/dirty，不只看版本号。
+
+当前可安装版本hai-bridge 0.6.0，需要Node.js 22+和npm；真实中转另需OpenSSH，工具另需Codex。没有第三方npm依赖，不捆绑Node.js。private=true，不发布npm、不上传GitHub或复制凭据。[日常启动](daily-start.md)。
 
 2026-11-25：0.5.1新增 haib 短命令、use-client 原配置路径指针及 Windows 实测权限参数。已有Windows设备按[升级步骤](windows-upgrade.md)仅更新程序并选择原真实配置，设备密钥/批准和A协议不变；旧包不会自动更新。配对与程序分开交付，见[凭据说明](credentials.md)。
 
@@ -10,13 +12,15 @@
 npm test
 npm run check
 npm run pack
+# 已有Windows设备：交付程序+集中检查脚本，一个外层tgz
+npm run pack:shared
 ~~~
 
-pack 离线运行 npm，禁用生命周期脚本。每次在 .local/artifacts/hai-bridge-0.5.1-随机后缀/ 创建新目录，不覆盖旧产物，输出 archive 路径和 sha256。只交付下列三个文件，不交付整个工作区：
+pack离线运行npm，禁用生命周期脚本。每次在.local/artifacts/hai-bridge-0.6.0-随机后缀/创建新目录，不覆盖旧产物。普通包交付以下三个文件；pack:shared另生成外层hai-bridge-0.6.0-shared-delivery.tgz、SHARED-SHA256SUMS和delivery-release.json，只需传一个外层tgz与可信外层哈希。外层含普通包、两个公开检查/升级脚本、README和固定哈希清单；不改变普通npm包白名单，不带凭据。
 
 归档时发现Node22/npm10的目录打包会无视ignore-scripts执行prepare。现在在调用npm前拒绝pack/install生命周期hook，避免依赖此标志单独防护；正常npm run publish快捷入口保留。没有自动执行或删除用户脚本。
 
-- hai-bridge-0.5.1.tgz：可安装包。
+- hai-bridge-0.6.0.tgz：可安装包。
 - SHA256SUMS：安装包 SHA-256。
 - release.json：版本、Node.js 要求、SHA-256、文件清单；能查询 Git 时另记录 git_commit 和 git_dirty。
 
@@ -32,7 +36,7 @@ Mac / WSL，在三个文件所在目录：
 
 ~~~sh
 shasum -a 256 -c SHA256SUMS
-npm install --global --offline --ignore-scripts --no-audit --no-fund ./hai-bridge-0.5.1.tgz
+npm install --global --offline --ignore-scripts --no-audit --no-fund ./hai-bridge-0.6.0.tgz
 hai-bridge --version
 hai-bridge version --json
 ~~~
@@ -40,9 +44,9 @@ hai-bridge version --json
 WSL 若无 shasum，可用 sha256sum -c SHA256SUMS。Windows PowerShell，在文件所在目录：
 
 ~~~powershell
-Get-FileHash .\hai-bridge-0.5.1.tgz -Algorithm SHA256
+Get-FileHash ./hai-bridge-0.6.0.tgz -Algorithm SHA256
 Get-Content .\SHA256SUMS
-npm.cmd install --global --offline --ignore-scripts --no-audit --no-fund .\hai-bridge-0.5.1.tgz
+npm.cmd install --global --offline --ignore-scripts --no-audit --no-fund ./hai-bridge-0.6.0.tgz
 hai-bridge.cmd --version
 hai-bridge.cmd version --json
 ~~~
@@ -67,9 +71,13 @@ Windows 可用 hai-bridge.cmd dev --port 0。启动输出的 doctor/probe 命令
 
 源码新增 npm run setup:publisher -- --server-config PATH 和 npm run publish；安装后的对应入口仍是 hai-bridge setup-publisher / hai-bridge publish-app。不会静默改用旧CLI的publish（历史Mac SSH22转发）。
 
-旧命令默认 .local/server.json、.local/client.json、.local/publisher.json 相对当前工作目录，不相对安装目录。固定自己的工作目录，或给 --client-config / --publisher-config / --server-config 指定绝对路径；不要把配置存到安装目录。0.5.1 的 use-client 显式保存已有真实配置的路径，start/haib 优先读取此指针；没有指针时兼容 setup-client 创建的 ~/.hai-bridge/client.json。setup-client 不覆盖旧默认；use-client 不复制身份，原路径须保留。setup-publisher 只记录原 A 配置路径。升级/重装本身不会自动迁移配置、接管旧 SSH 或新建 HAI 认证。当前真实网络按 [真实 HAI](real-hai.md) 使用应用 mTLS 与出站 ECS SSH，不依赖历史 Mac 系统登录。
+旧命令默认.local配置相对工作目录，不相对安装目录；请固定工作目录或显式指定绝对路径，不把配置存到安装目录。use-client保存已有真实配置路径，start/haib优先读取此指针；无指针时兼容setup-client创建的用户.hai-bridge/client.json。use-client不复制身份，原路径须保留；setup-publisher只记原A配置路径，升级不会自动迁移身份或接管SSH。当前v1为mTLS、v2为服务器TLS+设备签名，均经出站ECS SSH，不依赖Mac系统登录。0.6.0日常haib仅开桥接，另开haib codex；旧start仍为一次组合。
 
 ## 验证边界
+
+0.6.0本机证据见[验证记录](validation.md)；Windows升级脚本仅静态检查，未在本机执行PowerShell。交付检查默认替代TLS/SSH/工具，PASS不等同真实设备/完整CLI/TTY或平台ACL通过。显式-OnlineHelp仅原链路GET和工具帮助，无模型推理。原0.5.1包/身份和历史证据保留，本轮未提交或推送。
+
+### 以下为前批历史安装证据
 
 0.5.1最终Node22/24均213/213回归通过，原212项候选构建结果保留；[验证记录](validation.md)另记npm hook防护和LibreSSL夹具修正。用户已有Windows真实Codex读写/4项测试和临时函数交互成功反馈；新包入口仍待Windows验收。此次按用户要求分批本地commit，不推送。首个候选包的git_dirty=true是当时状态，保留原包；提交后新构建另记提交/哈希。
 

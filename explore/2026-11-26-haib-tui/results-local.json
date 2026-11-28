@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "evidence": "assistant-summary-local-automated-tests-not-raw-stdout",
+  "date": "2026-11-26",
+  "platform": "darwin",
+  "version": "0.5.1",
+  "target_version": "0.6.0",
+  "batch": "T05-read-only-TTY-panel",
+  "base_commit": "5b0491a",
+  "working_tree_committed": false,
+  "results": [
+    { "node": "24.14.0", "npm": "11.9.0", "openssl": "OpenSSL 3.6.4", "tests": 312, "passed": 312, "failed": 0, "skipped": 0, "syntax_modules": 79 },
+    { "node": "22.22.2", "npm": "10.9.7", "openssl": "LibreSSL 3.3.6", "tests": 312, "passed": 312, "failed": 0, "skipped": 0, "syntax_modules": 79 }
+  ],
+  "new_tests": { "UI_CLI_and_real_Writable": 14, "synthetic_bridge_100_refreshes": 1 },
+  "refresh_interval_ms": 1000,
+  "refreshes_checked": 100,
+  "refresh_upstream_requests": 0,
+  "refresh_changes_HTTP_counts": false,
+  "duplicate_receives_snapshot_source": false,
+  "UI_controls_SSH_or_tools": false,
+  "raw_mode": false,
+  "dependencies_added": 0,
+  "real_Writable_pending_restore_errors": "pass",
+  "offline_install_UI_imports": "pass",
+  "real_hai": "not_called",
+  "real_ssh": "not_started",
+  "real_ECS": "not_contacted",
+  "new_delivery_package": false,
+  "old_delivered_package_unchanged": true,
+  "credentials_or_personal_install_changed": false,
+  "not_checked": ["new_Windows_end_to_end", "WSL", "other_Mac_B", "actual_TTY_fonts_alternate_screen_resize_Ctrl_C", "Windows_ACL", "VPN_sleep_resume", "A_outer_link_recovery", "hard_kill_power_loss", "long_term_stability"]
+}

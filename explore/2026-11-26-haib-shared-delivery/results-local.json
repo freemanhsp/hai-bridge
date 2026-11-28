@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-26",
+  "version": "0.6.0",
+  "base_commit": "5b0491a",
+  "git_dirty": true,
+  "evidence": "assistant-local-synthetic-regression-and-offline-delivery",
+  "environments": [
+    { "node": "24.14.0", "npm": "11.9.0", "tests": 320, "pass": 320, "fail": 0, "skipped": 0, "syntax_modules": 82 },
+    { "node": "22.22.2", "npm": "10.9.7", "tests": 320, "pass": 320, "fail": 0, "skipped": 0, "syntax_modules": 82 }
+  ],
+  "added_delivery_tests": 8,
+  "intermittent_regression": { "environment": "Node22-concurrent-run", "pass": 319, "fail": 1, "cause": "not_localized", "subsequent_standalone_run": "320/320", "follow_up": "track-if-repeated" },
+  "offline_delivered_checks": 8,
+  "offline_transport": "injected-HTTP-readiness-and-SSH-TCP-NOT-TLS",
+  "tools": "two-actual-Node-synthetic-child-processes",
+  "online_branch_test": "injected-stubs-no-real-HAI-or-ECS",
+  "real_hai": "not_called",
+  "inference": "not_requested",
+  "powershell": "static-check-only",
+  "personal_config_or_installation_changed": false,
+  "commit_or_push": false,
+  "not_checked": ["Windows_script_execution", "full_real_haib_codex_CLI", "actual_TTY_resize_Ctrl_C", "Windows_ACL", "WSL_other_B", "VPN_sleep_resume", "A_outer_link_recovery", "long_term_stability"]
+}

@@ -1,6 +1,6 @@
 # HAI Bridge 架构与边界
 
-## 当前路径（0.5.1 个人 MVP，2026-11-25）
+## 当前路径（0.6.0 个人 MVP，2026-11-26）
 
     B 本地 AI 工具 → B HTTP loopback → 应用 TLS / B 出站 SSH
       → ECS loopback → A 出站反向 SSH → A TLS bridge
@@ -14,10 +14,13 @@ B 的项目读取、命令和工具执行仍发生在 B；可能进入模型上�
 
 ## 职责与启动
 
+0.6.0[共享桥接方案](haib-shared-plan.md)T01—T06已实现：haib独立拥有B HTTP/SSH，agent-session核验后独立启动工具，observability只归约安全B HTTP计数/事件及有界历史。旧start/connect-app不启用控制/观察/保存钩子；ui每秒只读安全快照，不请求HAI或管理进程。只更新B程序，不在A/ECS新增服务或迁移身份。[命令](haib-shared-usage.md)，[交付检查](shared-upgrade.md)。
+
 - publish-app：A TLS 服务与 A→ECS 反向 SSH，前台独立运行；源码快捷入口 npm run publish。
 - connect-app：B HTTP 适配器与 B→ECS SSH，与 AI agent 解耦；目前需自己的显式配置或旧默认路径。
 - start：B 的便利组合；等待固定服务器 TLS、健康与模型列表成功，再启动一次 Codex，退出清理本次资源。不是通用多 agent 启动器。
-- haib：start的安装包短入口；use-client只记住原真实配置路径，新指针优先于旧默认。不复制/更新设备身份，损坏指针不静默回退。
+- haib（0.6.0）：前台只运行共享B HTTP/SSH；codex子命令只拥有本次工具，status仅本地读取，--check显式非推理检查。重复启动只核验同配置实例，不接管未知监听；旧0.5.1包haib仍是start别名。
+- use-client：只记住原真实配置路径，新指针优先于旧默认。不复制/更新设备身份，损坏指针不静默回退。
 - setup-publisher：只保存原 server.json 的绝对路径；setup-client：v1私下复制已有 B 配对，v2仅记住本机设备身份目录，不复制设备私钥。均不启动服务、不改旧实例。
 
 start 保持 B 项目 cwd，不改全局工具配置。Windows默认显式workspace-write与MXC，其他系统不注入Windows键，用户显式只读/权限/backend选择保留；管理策略仍强制执行。help只证明参数可解析，自动无模型读写预检尚待实现。publisher不由某次B会话管理；A需醒着联网并保持前台HAI/服务，没有后台、自启动或远程接管功能。
@@ -38,7 +41,7 @@ v2 控制面仅精确 POST /bridge/v2/enroll、challenge、session，不转发 H
 
 正文、工具调用、JSON/SSE 以字节流转发，不解析或重写模型内容。背压、请求体上限、hop-by-hop 头清理与认证替换在 bridge 层处理；上游状态、错误正文、Retry-After 和关联 ID 传给 B。错误正文透传给调用方不等于写入日志。桥接不跟随重定向、不自动重试/重放模型 POST；取消/断开关闭对应上游连接。AI agent 自身重试属于独立行为。
 
-已有安全生命周期事件、doctor、实验报告和请求 ID；真实 publisher 尚未接入完整请求元数据日志/轮转/report 导出层。底层 logger 钩子不能视为已经具备日常监控。规划中的统计应不缓存正文，不从字节数推算真实计费。
+已有安全生命周期事件、doctor、实验报告和请求ID；T04共享B入口新增本次/累计HTTP统计及JSON/JSONL安全历史，不缓存正文，不估计费用。只有监听拥有者写B个人profile；保存先于端口释放，未知锁/损坏文件不覆盖，失败转内存继续。[计数与收尾](haib-history.md)。真实A publisher仍未部署完整请求报告/轮转层；B摘要不算平台计费或全链路审计。
 
 inspect-app目前仅v1：复用纯配置校验，读取公开证书/配对元数据，仅查私钥、token 与 HAI auth 的文件元数据；离线检查不启动 SSH/HTTP/模型请求。可输出安全摘要报告；不能离线证明密钥匹配或真实认证。v2 check-device是显式在线mock批量入口，不能作为离线报告；v2公开信任/登记诊断后续收敛。见[离线诊断](application-inspection.md)。
 

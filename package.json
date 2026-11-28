@@ -13,9 +13,10 @@
     "publish": "node bin/hai-bridge.mjs publish-app",
     "dev": "node bin/hai-bridge.mjs dev",
     "pack": "node scripts/pack.mjs",
+    "pack:shared": "node scripts/pack-shared.mjs",
     "pack:app-checks": "node scripts/pack-app-checks.mjs",
     "pack:hai": "node scripts/pack-app-checks.mjs --hai",
-    "test": "node --test test/bridge.test.mjs test/config.test.mjs test/tunnel.test.mjs test/relay-config.test.mjs test/client.test.mjs test/preflight.test.mjs test/dev.test.mjs test/package.test.mjs test/lifecycle.test.mjs test/app-tls.test.mjs test/app-cli.test.mjs test/hai-app.test.mjs test/session.test.mjs test/app-inspect.test.mjs test/device.test.mjs test/device-acceptance.test.mjs test/haib-args.test.mjs test/local-protocol.test.mjs test/agents.test.mjs test/bridge-state.test.mjs test/shared-runtime.test.mjs test/agent-session.test.mjs test/statistics.test.mjs test/history.test.mjs test/observability-runtime.test.mjs test/ui.test.mjs",
+    "test": "node --test test/bridge.test.mjs test/config.test.mjs test/tunnel.test.mjs test/relay-config.test.mjs test/client.test.mjs test/preflight.test.mjs test/dev.test.mjs test/package.test.mjs test/lifecycle.test.mjs test/app-tls.test.mjs test/app-cli.test.mjs test/hai-app.test.mjs test/session.test.mjs test/app-inspect.test.mjs test/device.test.mjs test/device-acceptance.test.mjs test/haib-args.test.mjs test/local-protocol.test.mjs test/agents.test.mjs test/bridge-state.test.mjs test/shared-runtime.test.mjs test/agent-session.test.mjs test/statistics.test.mjs test/history.test.mjs test/observability-runtime.test.mjs test/ui.test.mjs test/shared-delivery.test.mjs",
     "check": "node scripts/check.mjs"
   }
 }

@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-29",
+  "version": "0.6.1",
+  "baseline_commit": "cf4cf1cc431447f7310cdec1307678b1a1363139",
+  "git_dirty": true,
+  "platform": "darwin",
+  "evidence": "synthetic-local-A-publisher-CLI-TLS-SSH-stub-and-offline-install",
+  "real_hai": "not_called",
+  "real_ecs": "not_called",
+  "personal_default_changed": false,
+  "personal_install_changed": false,
+  "tests": [
+    { "node": "24.14.0", "npm": "11.9.0", "pass": 335, "fail": 0, "skipped": 0 },
+    { "node": "22.22.2", "npm": "10.9.7", "pass": 335, "fail": 0, "skipped": 0 }
+  ],
+  "syntax_modules": 84,
+  "new_publisher_tests": 15,
+  "wire_protocol_changed": false,
+  "runtime_artifact": {
+    "filename": "hai-bridge-0.6.1.tgz",
+    "bytes": 194865,
+    "sha256": "1ac063ca4f70ebf709b108654ccd8ecb6f0d2393affd16f68ad3ecff6760a887",
+    "git_commit": "cf4cf1cc431447f7310cdec1307678b1a1363139",
+    "git_dirty": true,
+    "contains_credentials": false,
+    "isolated_offline_install_version_and_help": "pass"
+  },
+  "preserved_artifacts": {
+    "hai-bridge-0.6.0.tgz": "117a74f4b55b946d1a1671fc64d16f62b21156fc5c3de4879936f3dc7a737999",
+    "hai-bridge-0.6.0-shared-delivery.tgz": "5cc6e7118e79fbc3bf6e9ff053b1c834426de180d3f5965a585776b67d8a5ab1"
+  },
+  "not_checked": ["real_mixed_version_Windows_0.6.0_Mac_0.6.1", "Windows_PowerShell_execution", "Windows_TTY_ACL", "VPN_sleep_resume", "A_outer_link_recovery", "WSL_other_B_platforms", "long_term_stability"]
+}

@@ -10,7 +10,7 @@ const execute = promisify(execFile), sourceRoot = fileURLToPath(new URL('../', i
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 export async function buildSharedDelivery({ root = sourceRoot, outputRoot = path.join(root, '.local', 'artifacts'), npmCli = process.env.npm_execpath } = {}) {
   const release = await buildRelease({ root, outputRoot, npmCli });
-  if (release.version !== '0.6.0') throw new Error('Shared delivery requires version 0.6.0');
+  if (!['0.6.0', '0.6.1'].includes(release.version)) throw new Error('Shared delivery requires a tested 0.6.0 or 0.6.1 runtime');
   const bundle = path.join(release.directory, 'shared-delivery'); await fs.mkdir(bundle, { mode: 0o700 });
   const files = [];
   for (const [name, source] of [[release.filename, release.archive], ['shared-checks.mjs', path.join(root, 'scripts', 'shared-checks.mjs')],
@@ -22,7 +22,7 @@ export async function buildSharedDelivery({ root = sourceRoot, outputRoot = path
   const manifest = { schema_version: 1, version: release.version, scope: 'public-runtime-and-checks-no-credentials',
     runtime: { filename: release.filename, sha256: release.sha256 }, files };
   await fs.writeFile(path.join(bundle, 'delivery.json'), JSON.stringify(manifest, null, 2) + String.fromCharCode(10), { flag: 'wx', mode: 0o600 });
-  const filename = 'hai-bridge-0.6.0-shared-delivery.tgz', archive = path.join(release.directory, filename);
+  const filename = 'hai-bridge-' + release.version + '-shared-delivery.tgz', archive = path.join(release.directory, filename);
   await execute('tar', ['-czf', archive, '-C', release.directory, 'shared-delivery'], { timeout: 30000 }); await fs.chmod(archive, 0o600);
   const result = { ...release, runtime_archive: release.archive, runtime_sha256: release.sha256, archive, filename, sha256: sha(await fs.readFile(archive)),
     delivery_files: ['delivery.json', ...files.map(file => file.name)] };

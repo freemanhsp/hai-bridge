@@ -10,6 +10,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { loadSharedCheckApi, runSharedChecks } from '../scripts/shared-checks.mjs';
 import { buildSharedDelivery } from '../scripts/pack-shared.mjs';
+import { VERSION } from '../src/version.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), cli = path.join(root, 'bin', 'hai-bridge.mjs');
 const execute = promisify(execFile), npmCli = process.env.npm_execpath;
@@ -29,14 +30,16 @@ async function existingFixture(t) {
   const bytes = JSON.stringify(raw); await fs.writeFile(config, bytes, { mode: 0o600 }); return { directory, config, bytes, raw };
 }
 
-test('shared check API requires an explicit trusted private 0.6.0 runtime', async t => {
+test('shared check API requires an explicit trusted private 0.6.0 or 0.6.1 runtime', async t => {
   for (const candidate of [undefined, 'bin/hai-bridge.mjs', path.join(root, 'bin', 'haib.mjs')]) await assert.rejects(loadSharedCheckApi(candidate), /Explicit installed CLI/);
   const directory = await temporary(t); await fs.mkdir(path.join(directory, 'bin'));
-  for (const metadata of [{ name: 'hai-bridge', version: '0.5.1', private: true }, { name: 'hai-bridge', version: '0.6.0', private: false }]) {
+  for (const metadata of [{ name: 'hai-bridge', version: '0.5.1', private: true }, { name: 'hai-bridge', version: '0.6.0', private: false },
+    { name: 'hai-bridge', version: '0.6.2', private: true }, { name: 'hai-bridge', version: '9.0.0', private: true }]) {
     await fs.writeFile(path.join(directory, 'package.json'), JSON.stringify(metadata));
     await assert.rejects(loadSharedCheckApi(path.join(directory, 'bin', 'hai-bridge.mjs')), /trusted hai-bridge 0.6.0/);
   }
-  assert.equal(typeof (await loadSharedCheckApi(cli)).runSharedBridge, 'function');
+  const api = await loadSharedCheckApi(cli);
+  assert.equal(typeof api.runSharedBridge, 'function'); assert.equal(api.checkedRuntimeVersion, VERSION);
 });
 
 test('offline delivery checks run two native tools and preserve metadata-only existing identity', { timeout: 30000 }, async t => {
@@ -44,6 +47,7 @@ test('offline delivery checks run two native tools and preserve metadata-only ex
   const api = { ...await loadSharedCheckApi(cli), loadApplicationConfig() { throw new Error('No offline private key loads'); } };
   const report = await runSharedChecks({ cli, clientConfig: fixture.config, out }, { ...quiet, api });
   assert.equal(report.status, 'pass'); assert.equal(report.checks.length, 8);
+  assert.equal(report.version, VERSION);
   assert.ok(report.checks.every(check => check.status === 'pass'));
   assert.equal(report.real_hai, 'not_called'); assert.equal(report.inference, 'not_requested');
   assert.match(report.synthetic_transport, /NOT-TLS/); assert.equal(report.existing_config_unchanged, true);
@@ -135,7 +139,7 @@ test('actual outer delivery contains fixed hashed public files, installs offline
   await fs.mkdir(unpack); await fs.mkdir(cwd);
   await execute('tar', ['-xzf', delivery.archive, '-C', unpack]);
   const bundle = path.join(unpack, 'shared-delivery');
-  assert.deepEqual((await fs.readdir(bundle)).sort(), ['README.md', 'delivery.json', 'hai-bridge-0.6.0.tgz', 'shared-checks.mjs', 'windows-shared-upgrade.ps1'].sort());
+  assert.deepEqual((await fs.readdir(bundle)).sort(), ['README.md', 'delivery.json', 'hai-bridge-' + VERSION + '.tgz', 'shared-checks.mjs', 'windows-shared-upgrade.ps1'].sort());
   const manifest = JSON.parse(await fs.readFile(path.join(bundle, 'delivery.json')));
   assert.equal(manifest.runtime.sha256, delivery.runtime_sha256);
   assert.equal(delivery.delivery_files.length, 5);
@@ -146,6 +150,6 @@ test('actual outer delivery contains fixed hashed public files, installs offline
   const installed = path.join(prefix, ...(process.platform === 'win32' ? [] : ['lib']), 'node_modules', 'hai-bridge', 'bin', 'hai-bridge.mjs');
   const { stdout } = await execute(process.execPath, [path.join(bundle, 'shared-checks.mjs'), '--cli', installed], { cwd, timeout: 30000 });
   const report = JSON.parse(stdout.slice(stdout.indexOf('{'))); assert.equal(report.status, 'pass'); assert.equal(report.checks.length, 8);
-  assert.equal(report.real_hai, 'not_called'); assert.equal((await fs.readdir(cwd)).length, 0);
+  assert.equal(report.real_hai, 'not_called'); assert.equal(report.version, VERSION); assert.equal((await fs.readdir(cwd)).length, 0);
   assert.equal(sha(await fs.readFile(delivery.archive)), delivery.sha256);
 });

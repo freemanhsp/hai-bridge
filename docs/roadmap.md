@@ -1,5 +1,9 @@
 # 后续推进计划
 
+## 当前更新（2026-11-29）
+
+0.6.1完善A安装后haib publish/use-publisher原配置选择，不改通信/身份，B0.6.0可保留。下一步用户正常重启自己的A publisher、B一次GET就绪检查；不自动切配置/安装，不重复配对/收费任务。无模型权限预检、v2分层诊断、实际Windows共享入口/TTY/ACL与恢复证据仍优先。[Mac使用与独立升级](mac-publisher.md)，[当前交接](next-development.md)。
+
 ## 当前施工（2026-11-26）
 
 0.6.0共享桥接/独立工具/轻量TUI及JSON累计历史已实现，T06补齐版本/正式文档/一个外层交付包与一次Windows集中脚本。[方案](haib-shared-plan.md)，[升级与检查](shared-upgrade.md)。B只更新程序、不迁移凭据；A/ECS不改，本轮不启动真实服务或commit/push。下一步收集新版Windows报告与TTY观察，不重复收费修复任务。

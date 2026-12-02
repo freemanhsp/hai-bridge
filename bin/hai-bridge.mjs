@@ -18,7 +18,8 @@ import { runApplication } from '../src/app-runtime.mjs';
 import { formatApplicationEvent } from '../src/app-status.mjs';
 import { checkApplicationClient } from '../src/app-checks.mjs';
 import { tryHai } from '../src/hai-trial.mjs';
-import { setupClient, rememberClient, setupPublisher, defaultPublisherFile } from '../src/profiles.mjs';
+import { setupClient, rememberClient, setupPublisher, rememberPublisher } from '../src/profiles.mjs';
+import { startPublisher } from '../src/runtime/publisher.mjs';
 import { startSession } from '../src/session.mjs';
 import { inspectApplication, formatApplicationInspection } from '../src/app-inspect.mjs';
 import { initializeDevicePublisher, initializeDeviceClient } from '../src/device-config.mjs';
@@ -32,6 +33,7 @@ const HELP = `HAI Bridge MVP — Node.js 22+
   setup-client --client-config EXISTING_REAL_CLIENT [--profile-dir DIRECTORY]
   use-client   --client-config EXISTING_REAL_CLIENT [--profile-dir DIRECTORY] (remember path; no identity copy)
   setup-publisher --server-config PATH [--profile-dir DIRECTORY]
+  use-publisher --server-config EXISTING_REAL_SERVER [--profile-dir DIRECTORY] (select path; no identity regeneration)
   start        [--client-config PATH] [--profile-dir DIRECTORY] [--project DIRECTORY] -- [CODEX ARGS...]
   init-device  (--mock | --hai --upstream-url URL --upstream-auth-file PATH --model MODEL)
                --ssh-target USER@ECS --identity-file PATH --known-hosts-file PATH --out PRIVATE_DIRECTORY
@@ -95,7 +97,9 @@ Source checkout: npm run setup:publisher -- --server-config PATH (once), then np
 publish-app stays in foreground; forward_ready confirms only the relay listener, not B-to-HAI health.
 start owns B connection + one Codex invocation; exit closes only its resources. Stop old connect-app first.
 start keeps the project as Codex working directory; it does not install a background service.
-haib is shorthand for hai-bridge start. Windows defaults to MXC + workspace-write; explicit sandbox choices are preserved.
+haib runs B shared bridge; haib codex runs one independent tool; haib publish runs A publisher.
+use-publisher selects an existing A config; setup-publisher still refuses overwriting an existing default.
+Windows defaults to MXC + workspace-write; explicit sandbox choices are preserved.
 `;
 
 async function main() {
@@ -193,9 +197,9 @@ async function main() {
     return;
   }
   if (['invitation', 'label', 'device-id'].some(key => values[key] !== undefined)) throw new Error('Device options require a device command');
-  if (['setup-client', 'use-client', 'setup-publisher', 'start'].includes(command)) {
+  if (['setup-client', 'use-client', 'setup-publisher', 'use-publisher', 'start'].includes(command)) {
     const allowed = ['setup-client', 'use-client'].includes(command) ? ['client-config', 'profile-dir']
-      : command === 'setup-publisher' ? ['server-config', 'profile-dir'] : ['client-config', 'profile-dir', 'project'];
+      : ['setup-publisher', 'use-publisher'].includes(command) ? ['server-config', 'profile-dir'] : ['client-config', 'profile-dir', 'project'];
     if (Object.keys(values).some(key => !allowed.includes(key)) || (command !== 'start' && userArgs.length)) throw new Error('Unsupported daily startup options');
     if (command === 'use-client') {
       console.log('Private client default: ' + await rememberClient(values['client-config'], values['profile-dir']));
@@ -204,6 +208,10 @@ async function main() {
     } else if (command === 'setup-client') {
       console.log('Private daily client: ' + await setupClient(values['client-config'], values['profile-dir']));
       console.log('Run hai-bridge start from your project. No HAI credentials were copied; v2 remembers this device key location, v1 retains pairing expiry.');
+    } else if (command === 'use-publisher') {
+      console.log('Private publisher default: ' + await rememberPublisher(values['server-config'], values['profile-dir']));
+      console.log('A配置路径已选择；日常运行 haib publish（源码目录 npm run publish）。');
+      console.log('没有复制/更新凭据、重新登记或启动服务；原配置保留。运行中的旧publisher不会自动切换，请在自己的终端停止后重启。');
     } else if (command === 'setup-publisher') {
       console.log('Private publisher default: ' + await setupPublisher(values['server-config'], values['profile-dir']));
       console.log('配置路径已记住；日常启动：hai-bridge publish-app（源码目录：npm run publish）。');
@@ -254,11 +262,11 @@ async function main() {
       console.log(values.json ? JSON.stringify({ event: 'check_summary', status: result.report.status, report_file: result.destination })
         : 'MOCK application checks: ' + result.report.status + '; report: ' + result.destination);
       process.exitCode = ['fail', 'interrupted'].includes(result.report.status) ? 1 : 0;
+    } else if (command === 'publish-app') {
+      process.exitCode = await startPublisher({ serverFile: values['server-config'], profileDir: values['profile-dir'] }, { onEvent: event });
     } else {
-      const role = command === 'publish-app' ? 'publisher' : 'client';
-      const file = role === 'publisher' ? values['server-config'] || await defaultPublisherFile(values['profile-dir'])
-        : values['client-config'] || DEFAULT_APP_CLIENT_CONFIG;
-      const config = await loadApplicationConfig(file, role);
+      const file = values['client-config'] || DEFAULT_APP_CLIENT_CONFIG;
+      const config = await loadApplicationConfig(file, 'client');
       process.exitCode = await runApplication(config, { onEvent: event });
     }
     return;

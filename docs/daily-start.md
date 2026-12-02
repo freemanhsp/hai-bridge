@@ -1,4 +1,6 @@
-# 日常启动（0.6.0，共享桥接）
+# 日常启动（0.6.x，共享桥接）
+
+0.6.1 Mac A：[安装普通包](mac-publisher.md)后，一次 hai-bridge use-publisher --server-config /原真实v2/server.json，日常 haib publish。仅改入口，不改通信；原Windows B 0.6.0无需同步更新或重新登记。选择不启动/切换运行中的服务；同端口先在自己的旧publisher终端Ctrl-C，再启动新入口。实际混合版本端到端仍未验。
 
 已有成功设备按[一次升级与检查](shared-upgrade.md)更新程序，保留原client.json/设备目录/SSH身份，不重新登记，A/ECS不改。0.6.0的裸haib不再启动Codex；旧hai-bridge start仍兼容。
 
@@ -19,7 +21,7 @@ haib.cmd status --check
 
 只读：haib.cmd codex -- --sandbox read-only；指定项目：haib.cmd codex --project 'F:/codes/你的项目'；非TTY/plain/JSON降级见[面板](haib-tui.md)。Windows workspace-write/MXC默认值和用户显式选择保留，管理策略由Codex强制执行。实际模型任务计费，文件/命令执行发生在B；不在凭据目录开工具。
 
-Mac A保持原HAI、VPN和真实publisher运行；已保存正确默认项时源码目录 npm run publish，否则 publish-app --server-config 原server.json。不生成新邀请或A实例。Mac/Linux B命令去掉.cmd，但需各自安装/身份/独立验收；不能复用Windows实测标签。[历史保存](haib-history.md)位于B个人profile，不在项目/安装目录。
+Mac A保持原HAI、VPN和真实publisher运行；安装后haib publish，源码目录npm run publish，或显式publish-app --server-config 原server.json。不生成新邀请或A实例。Mac/Linux B命令去掉.cmd，但需各自安装/身份/独立验收；不能复用Windows实测标签。[历史保存](haib-history.md)位于B个人profile，不在项目/安装目录。
 
 本机合成检查不证明Windows TTY/ACL或真实工具任务。可选在线help只是GET/参数检查，不证明读写权限。旧start仍合并桥接+Codex；Claude Code未实现。[命令详解](haib-shared-usage.md)。
 
@@ -70,7 +72,7 @@ hai-bridge.cmd start --client-config "$env:USERPROFILE\.hai-bridge-v2-hai\client
 
 新指针优先于旧默认 client.json；指针损坏或所选配置丢失时停止，不静默换回旧设备身份。有效指针可用 use-client 明确选择另一配置；损坏指针需单独处理，不自动覆盖修复。不要为此重新生成密钥。
 
-## Mac A：保持原服务，升级 B 不要求重启 A
+## Mac A 旧0.5.1说明（历史；0.6.1选择默认项见上文）
 
 既有真实 v2 publisher、HAI 和 VPN 正常时，保持原终端运行。B 0.5.1 不改协议/信任，A 不必为此次 B 启动器升级重新初始化或重启。
 

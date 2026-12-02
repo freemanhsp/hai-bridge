@@ -89,16 +89,45 @@ export async function setupPublisher(sourceFile, directory) {
   return destination;
 }
 
+export function validatePublisherDefault(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)
+      || !((raw.schema_version === 1 && raw.transport === 'app-tls') || (raw.schema_version === 2 && raw.transport === 'app-device'))
+      || raw.role !== 'publisher-default'
+      || Object.keys(raw).some(key => !['schema_version', 'transport', 'role', 'server_config'].includes(key))
+      || typeof raw.server_config !== 'string' || !path.isAbsolute(raw.server_config)) {
+    throw new Error('Invalid publisher default; use an explicit server config. No configuration was changed');
+  }
+  return sshFile(raw.server_config);
+}
+
+// Explicit selection changes only a validated pointer, never the server/identity itself.
+export async function rememberPublisher(sourceFile, directory) {
+  if (!sourceFile) throw new Error('use-publisher requires --server-config from your successful real setup');
+  const source = path.resolve(sourceFile), config = await loadApplicationConfig(source, 'publisher');
+  if (config.mode !== 'hai') throw new Error('Daily publisher selection requires a real HAI config, not mock');
+  const root = profileDirectory(directory); await privateDirectory(root);
+  const destination = path.join(root, 'publisher-default.json');
+  if (source === destination) throw new Error('A publisher default cannot point to itself');
+  const value = { schema_version: config.transport === 'app-device' ? 2 : 1, transport: config.transport,
+    role: 'publisher-default', server_config: source };
+  const bytes = JSON.stringify(value, null, 2) + String.fromCharCode(10);
+  try {
+    const old = await readPrivateJson(destination, 4096);
+    if (validatePublisherDefault(old) !== source || old.transport !== value.transport || old.schema_version !== value.schema_version) {
+      await replacePrivate(destination, bytes);
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    await createPrivate(destination, bytes);
+  }
+  return destination;
+}
+
 export async function defaultPublisherFile(directory) {
   const file = path.join(profileDirectory(directory), 'publisher-default.json');
   let raw;
   try {
-    const info = await fs.lstat(file);
-    if (!info.isFile() || info.isSymbolicLink() || info.size > 4096 || (process.platform !== 'win32' && (info.mode & 0o077))) throw new Error('Invalid pointer');
-    raw = await readJson(file);
-  } catch { throw new Error('No safe default publisher; run setup-publisher --server-config PATH or pass --server-config'); }
-  if (!((raw.schema_version === 1 && raw.transport === 'app-tls') || (raw.schema_version === 2 && raw.transport === 'app-device')) || raw.role !== 'publisher-default'
-      || Object.keys(raw).some(key => !['schema_version', 'transport', 'role', 'server_config'].includes(key))
-      || typeof raw.server_config !== 'string' || !path.isAbsolute(raw.server_config)) throw new Error('Invalid publisher default; no configuration was changed');
-  return sshFile(raw.server_config);
+    raw = await readPrivateJson(file, 4096);
+  } catch { throw new Error('No safe default publisher; run use-publisher --server-config PATH or pass --server-config'); }
+  return validatePublisherDefault(raw);
 }

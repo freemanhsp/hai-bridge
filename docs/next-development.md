@@ -1,4 +1,12 @@
-# 开发交接：0.6.0 共享桥接施工
+# 开发交接：0.6.1 Mac A 入口
+
+## 当前批次（2026-11-29）
+
+用户批准Mac安装后短命令：haib publish只拥有A前台TLS/出站SSH；use-publisher明确选择原真实配置，只原子更新合法指针，保留原密钥/设备记录/旧setup拒绝覆盖。旧publish-app/npm run publish复用同一生命周期，裸haib/haib codex的B语义不变。程序版本0.6.1，无通信或身份schema变更；已有B0.6.0不强制升级，实际混合版本链路未验。[使用说明](mac-publisher.md)。本轮不操作个人安装/默认项/真实服务，不commit/push。
+
+下一步先由用户安装普通包并选原真实A配置，正常停自己的旧publisher后haib publish；原B可保留，仅一次status --check检查（GET、不推理），不重复邀请/审批或收费修复任务。Windows0.6.0共享入口/TUI/ACL、VPN休眠和WSL仍需独立报告；无模型权限预检/v2诊断价值优先，后台/新agent/新网络路径后排。0.6.0旧包和原哈希/dirty记录不改写。
+
+本批新增15项本机测试覆盖A参数隔离、指针保全/拒绝、真实回环TLS+SSH替身、自有清理/端口冲突、普通包离线隔离安装后的短/旧两个A入口。完整两套Node回归和新包记录见[本批证据](../explore/2026-11-29-mac-publisher/README.md)，不继承为实际Windows混合版本PASS。
 
 ## 本地提交归档（2026-11-29）
 

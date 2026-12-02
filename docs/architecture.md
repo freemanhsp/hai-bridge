@@ -1,5 +1,7 @@
 # HAI Bridge 架构与边界
 
+2026-11-29：0.6.1仅增加A前台快捷入口haib publish及use-publisher选择原配置，复用现有app-runtime。A/B进程、安装和身份各自独立，同一包包含两种角色；不改app-tls/schema1、app-device/schema2或B本地控制协议。已有B0.6.0不强制升级；协议/根信任变化须另行兼容评估，实际混合版本链路未验。[Mac入口与升级边界](mac-publisher.md)。
+
 ## 当前路径（0.6.0 个人 MVP，2026-11-26）
 
     B 本地 AI 工具 → B HTTP loopback → 应用 TLS / B 出站 SSH

@@ -1,5 +1,7 @@
 # HAI Bridge
 
+2026-11-29：0.6.1 新增 Mac A 的 haib publish 和 use-publisher 原配置选择，[安装/启动与两端升级边界](docs/mac-publisher.md)。只改 A 入口，不改传输/设备认证；已有 Windows B 0.6.0 无需因此升级。不会自动安装或切换个人默认配置，实际混合版本链路仍未验证。
+
 2026-11-26：0.6.0 实现独立共享桥接、多终端 Codex、status/--check、[轻量TUI](docs/haib-tui.md)及[JSON/JSONL安全历史](docs/haib-history.md)。B 只需更新程序，沿用原配置/设备批准；A/ECS不改。新版不会自动安装到其他设备。[一次Windows升级与检查](docs/shared-upgrade.md)，[共享命令](docs/haib-shared-usage.md)。本机结果不等同 Windows/WSL 实测。
 
 2026-11-25 更新：0.5.1 新增持久短命令 haib、use-client 原配置路径选择，以及 Windows workspace-write / MXC 默认启动参数。用户已验证 Windows v2 真实 Codex 本地读写/修复/4项测试与临时快捷函数；新包 Windows 安装/入口仍需单独验收。[升级现有 Windows](docs/windows-upgrade.md)，不重建配置或重新登记。
@@ -20,24 +22,24 @@ v2 首次流程：A init-device → 私下传15分钟邀请 → B init-device-cl
 
 ## Mac 日常启动
 
-源码目录中，一次记住已有真实配置，再运行短命令：
+安装普通0.6.1包后，一次选择原来成功的真实配置；合法旧默认指针可显式切换：
 
 ~~~sh
-npm run setup:publisher -- --server-config /ABS/PATH/已有server.json
-# 以后只需这一条；同端口不要同时运行两份 publisher
-npm run publish
+hai-bridge use-publisher --server-config /ABS/PATH/已有真实v2/server.json
+# 以后在任意目录运行；同端口不要同时运行两份 publisher
+haib publish
 ~~~
 
-已保存默认项就不必重复 setup。保留原 hai proxy start、公司 VPN 和认证正常运行；publisher 前台终端需保持打开，Ctrl-C 停止。更新源码后重启才看到新提示，升级程序不会延长配对的约7天期限。详细步骤见[日常启动](docs/daily-start.md)，凭据说明见[凭据与设备信任](docs/credentials.md)。
+没有安装也可在源码目录执行 node bin/hai-bridge.mjs use-publisher --server-config PATH，以后 npm run publish。正确默认项不重复选择。保留原 hai proxy start、公司 VPN 和认证；publisher 前台终端保持打开，Ctrl-C停止自有转发。升级程序不改变凭据期限；v1短证书和v2自动会话不同，见[凭据与设备信任](docs/credentials.md)。
 
-## 安装与版本（0.6.0）
+## 安装与版本（0.6.1；B 0.6.0 可保留）
 
 源码工作区运行 npm run pack 可生成本地 .tgz 包和 SHA-256，方便将同一份代码交付其他设备。没有发布到 npm；安装包不含 .local、mydocs、explore 或凭证。
 
 既有安装包不会自动更新。npm run pack:shared一次生成程序+检查脚本的外层交付包，适合Windows集中升级；npm run pack仍仅生成普通安装包。每个构建记录HEAD/dirty/SHA-256，不覆盖旧包。11月26日的0.6.0交付包构建时含未提交改动，保留其原哈希/状态；11月29日按用户要求分批本地归档，不推送，也不将旧包改写为干净构建。0.5.1历史产物保留。
 
 ~~~sh
-npm install --global --offline --ignore-scripts --no-audit --no-fund ./hai-bridge-0.6.0.tgz
+npm install --global --offline --ignore-scripts --no-audit --no-fund ./hai-bridge-0.6.1.tgz
 hai-bridge --version
 hai-bridge dev --port 0
 ~~~

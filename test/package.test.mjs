@@ -49,7 +49,7 @@ test('pack allowlist rejects unexpected files and missing runtime entrypoints', 
   const required = ['package.json', 'README.md', 'bin/hai-bridge.mjs', 'bin/haib.mjs', 'src/version.mjs', 'src/dev.mjs',
     'src/agents/codex.mjs', 'src/agents/registry.mjs', 'src/cli/haib-args.mjs', 'src/runtime/local-protocol.mjs',
     'src/runtime/local-http.mjs', 'src/runtime/bridge-state.mjs', 'src/runtime/shared-bridge.mjs',
-    'src/runtime/agent-session.mjs', 'src/cli/haib.mjs', 'src/observability/statistics.mjs', 'src/observability/http.mjs',
+    'src/runtime/agent-session.mjs', 'src/runtime/publisher.mjs', 'src/cli/haib.mjs', 'src/observability/statistics.mjs', 'src/observability/http.mjs',
     'src/observability/history.mjs', 'src/observability/runtime.mjs', 'src/ui/format.mjs', 'src/ui/panel.mjs'].map(path => ({ path }));
   validatePackedFiles(required);
   for (const path of ['.local/client.json', 'mydocs/note.md', 'explore/test.mjs', 'test/dev.test.mjs',
@@ -100,7 +100,7 @@ test('actual offline pack excludes private assets, supplies SHA-256 and preserve
   assert.ok(release.files.includes('bin/haib.mjs'));
   for (const file of ['src/agents/codex.mjs', 'src/agents/registry.mjs', 'src/cli/haib-args.mjs', 'src/runtime/local-protocol.mjs',
     'src/runtime/local-http.mjs', 'src/runtime/bridge-state.mjs', 'src/runtime/shared-bridge.mjs',
-    'src/runtime/agent-session.mjs', 'src/cli/haib.mjs', 'src/observability/statistics.mjs', 'src/observability/http.mjs',
+    'src/runtime/agent-session.mjs', 'src/runtime/publisher.mjs', 'src/cli/haib.mjs', 'src/observability/statistics.mjs', 'src/observability/http.mjs',
     'src/observability/history.mjs', 'src/observability/runtime.mjs', 'src/ui/format.mjs', 'src/ui/panel.mjs']) assert.ok(release.files.includes(file));
   for (const file of ['src/device-config.mjs', 'src/device-auth.mjs', 'src/device-transport.mjs', 'src/device-registry.mjs',
     'src/device-identity.mjs', 'src/device-store.mjs', 'src/device-enrollment.mjs', 'src/device-checks.mjs']) assert.ok(release.files.includes(file));
@@ -145,7 +145,7 @@ test('actual tarball installs offline into isolated prefix and its bin runs away
   // These imports resolve from the installed package, not the source tree.
   for (const file of ['src/agents/codex.mjs', 'src/agents/registry.mjs', 'src/cli/haib-args.mjs', 'src/runtime/local-protocol.mjs',
     'src/runtime/local-http.mjs', 'src/runtime/bridge-state.mjs', 'src/runtime/shared-bridge.mjs',
-    'src/runtime/agent-session.mjs', 'src/cli/haib.mjs', 'src/observability/statistics.mjs', 'src/observability/http.mjs',
+    'src/runtime/agent-session.mjs', 'src/runtime/publisher.mjs', 'src/cli/haib.mjs', 'src/observability/statistics.mjs', 'src/observability/http.mjs',
     'src/observability/history.mjs', 'src/observability/runtime.mjs', 'src/ui/format.mjs', 'src/ui/panel.mjs']) {
     const { stdout } = await execute(process.execPath, ['--input-type=module', '-e',
       'await import(' + JSON.stringify(pathToFileURL(path.join(packageRoot, file)).href) + '); console.log("MODULE_OK")'], { cwd });

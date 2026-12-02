@@ -9,8 +9,8 @@ $ErrorActionPreference = 'Stop'
 # Default checks use injected HTTP/readiness/TCP/tool stubs, not real SSH/TLS or models.
 # OnlineHelp uses the original ECS/A route, GETs and Codex --help, never inference.
 $manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'delivery.json') -Raw | ConvertFrom-Json
-if ($manifest.schema_version -ne 1 -or $manifest.version -ne '0.6.0' -or $manifest.runtime.filename -ne 'hai-bridge-0.6.0.tgz') { throw 'Delivery manifest mismatch.' }
-$allowed = @('hai-bridge-0.6.0.tgz', 'shared-checks.mjs', 'windows-shared-upgrade.ps1', 'README.md')
+if ($manifest.schema_version -ne 1 -or $manifest.version -notin @('0.6.0', '0.6.1') -or $manifest.runtime.filename -ne ('hai-bridge-' + $manifest.version + '.tgz')) { throw 'Delivery manifest mismatch.' }
+$allowed = @($manifest.runtime.filename, 'shared-checks.mjs', 'windows-shared-upgrade.ps1', 'README.md')
 if ($manifest.files.Count -ne $allowed.Count -or @($manifest.files.name | Sort-Object -Unique).Count -ne $allowed.Count) { throw 'Unexpected delivery file set.' }
 foreach ($file in $manifest.files) {
     if ($file.name -notin $allowed -or $file.sha256 -notmatch '^[a-fA-F0-9]{64}$') { throw 'Unsafe delivery entry.' }
@@ -35,7 +35,7 @@ Write-Host 'Default checks use local stubs. For rollback reinstall the old trust
 if ($LASTEXITCODE -ne 0) { throw 'Offline installation failed; no config selection was performed.' }
 $cli = Join-Path $prefix 'node_modules/hai-bridge/bin/hai-bridge.mjs'
 $version = & $Node "$cli" --version
-if ($LASTEXITCODE -ne 0 -or $version -ne 'hai-bridge 0.6.0') { throw 'Installed version mismatch.' }
+if ($LASTEXITCODE -ne 0 -or $version -ne ('hai-bridge ' + $manifest.version)) { throw 'Installed version mismatch.' }
 $reportDirectory = Join-Path $env:USERPROFILE '.hai-bridge/results'
 $report = Join-Path $reportDirectory ('shared-upgrade-' + [guid]::NewGuid().ToString('N') + '.json')
 $checkArgs = @((Join-Path $PSScriptRoot 'shared-checks.mjs'), '--cli', $cli, '--client-config', $config, '--out', $report)

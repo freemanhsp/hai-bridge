@@ -9,7 +9,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const VERSION = '0.6.0', self = fileURLToPath(import.meta.url), NL = String.fromCharCode(10);
+const SUPPORTED_VERSIONS = ['0.6.0', '0.6.1'], self = fileURLToPath(import.meta.url), NL = String.fromCharCode(10);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const fail = name => { throw Object.assign(new Error('Shared check failed'), { check: name }); };
 function deadline(task, ms = 15000) {
@@ -31,10 +31,10 @@ export async function loadSharedCheckApi(cli) {
   if (typeof cli !== 'string' || !path.isAbsolute(cli) || path.basename(cli) !== 'hai-bridge.mjs') throw new Error('Explicit installed CLI required');
   const root = path.dirname(path.dirname(cli));
   const metadata = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
-  if (metadata.name !== 'hai-bridge' || metadata.version !== VERSION || metadata.private !== true) throw new Error('Expected trusted hai-bridge 0.6.0');
+  if (metadata.name !== 'hai-bridge' || !SUPPORTED_VERSIONS.includes(metadata.version) || metadata.private !== true) throw new Error('Expected trusted hai-bridge 0.6.0 or 0.6.1');
   const modules = ['runtime/shared-bridge', 'runtime/local-protocol', 'app-transport', 'app-runtime', 'observability/http',
     'agents/registry', 'device-config', 'app-config', 'device-store', 'runtime/agent-session', 'ui/format'];
-  return Object.assign({}, ...await Promise.all(modules.map(name => import(pathToFileURL(path.join(root, 'src', name + '.mjs')).href))));
+  return Object.assign({}, ...await Promise.all(modules.map(name => import(pathToFileURL(path.join(root, 'src', name + '.mjs')).href))), { checkedRuntimeVersion: metadata.version });
 }
 async function readExisting(api, file) {
   if (!file) return;
@@ -90,6 +90,8 @@ async function localFixture(api, root) {
 // The offline fixture explicitly replaces TLS/SSH/data transport. It is NOT a real HAI/device test.
 export async function runSharedChecks({ cli, clientConfig, out, onlineHelp = false } = {}, { signals = process, log = text => console.log(text), api: suppliedApi } = {}) {
   const api = suppliedApi || await loadSharedCheckApi(cli), checks = [], children = [], toolTasks = [], tools = [], ownedSignals = new EventEmitter();
+  const version = api.checkedRuntimeVersion;
+  if (!SUPPORTED_VERSIONS.includes(version)) throw new Error('Unsupported shared check runtime');
   let root, fixture, bridgeTask, onlineTask, stage = 'runtime-api', interrupted = false, existing;
   const onlineSignals = new EventEmitter();
   const stop = () => { interrupted = true; ownedSignals.emit('SIGTERM'); onlineSignals.emit('SIGTERM'); for (const tool of tools) tool.abort(); };
@@ -148,7 +150,7 @@ export async function runSharedChecks({ cli, clientConfig, out, onlineHelp = fal
     await check('statistics-and-safe-TUI-snapshot', async () => {
       snapshot = (await api.querySharedBridge(fixture.config)).snapshot;
       if (snapshot.statistics.current.requests.probe.accepted < 3 || snapshot.statistics.active.probe !== 0 || snapshot.statistics.persistence.state !== 'enabled') fail(stage);
-      const frame = api.renderPanel(snapshot, { columns: 80, rows: 24, version: VERSION }); if (!frame.includes('HAI Bridge') || frame.includes(fixture.config.token)) fail(stage);
+      const frame = api.renderPanel(snapshot, { columns: 80, rows: 24, version }); if (!frame.includes('HAI Bridge') || frame.includes(fixture.config.token)) fail(stage);
     });
     await check('owned-listeners-lock-release-and-final-save', async () => {
       ownedSignals.emit('SIGTERM'); const result = await bridgeTask; bridgeTask = undefined;
@@ -204,7 +206,7 @@ export async function runSharedChecks({ cli, clientConfig, out, onlineHelp = fal
     signals.removeListener('SIGINT', stop); signals.removeListener('SIGTERM', stop);
     if (root && cleanupOK) await fs.rm(root, { recursive: true, force: true });
   }
-  const report = { schema_version: 1, version: VERSION, platform: process.platform, node: process.versions.node,
+  const report = { schema_version: 1, version, platform: process.platform, node: process.versions.node,
     evidence: onlineHelp ? 'synthetic-local-plus-user-opt-in-real-shared-help' : 'synthetic-local-shared-runtime-and-native-tool-stubs',
     synthetic: true, synthetic_transport: 'injected-HTTP-readiness-and-SSH-TCP-stub-NOT-TLS', online_help_requested: onlineHelp,
     real_hai: onlinePassed ? 'GET-and-Codex-help-completed-no-inference' : onlineHelp ? 'check_requested_not_confirmed' : 'not_called',

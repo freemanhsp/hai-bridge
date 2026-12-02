@@ -1,5 +1,7 @@
 # 纯本机开发模式
 
+2026-11-29：0.6.1新增A快捷入口回归，Node22/24各335/335、84模块语法通过。[Mac入口](mac-publisher.md)使用临时配置/回环TLS与SSH替身测试，普通包隔离安装不改变个人默认项；不继承为真实混合版本/Windows实机结果。
+
 2026-11-26完成0.6.0[T01—T06](haib-shared-plan.md)：共享haib、独立工具、[TUI](haib-tui.md)、[统计/历史](haib-history.md)及[一次交付检查](shared-upgrade.md)，旧start兼容。普通包不带凭据，pack:shared外层另带公开检查脚本。测试使用实际Node竞争/多工具、合成TLS/设备、临时离线安装/存储故障，不使用真实HAI。npm run check递归检查bin/src/scripts/test的.mjs语法，不执行模块。
 
 本页dev为纯本机合成环境，不验证当前真实应用链路。2026-11-25源码0.5.1默认回归在Node22/24均213/213通过；原2026-11-21的137项结果保留为历史。源码交接见[下一次开发任务](next-development.md)，真实跨设备用户报告另见[验证记录](validation.md)。

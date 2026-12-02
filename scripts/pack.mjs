@@ -17,7 +17,7 @@ export function validatePackedFiles(files) {
   for (const required of ['package.json', 'README.md', 'bin/hai-bridge.mjs', 'bin/haib.mjs', 'src/version.mjs', 'src/dev.mjs',
     'src/agents/codex.mjs', 'src/agents/registry.mjs', 'src/cli/haib-args.mjs', 'src/runtime/local-protocol.mjs',
     'src/runtime/local-http.mjs', 'src/runtime/bridge-state.mjs', 'src/runtime/shared-bridge.mjs',
-    'src/runtime/agent-session.mjs', 'src/cli/haib.mjs', 'src/observability/statistics.mjs', 'src/observability/http.mjs',
+    'src/runtime/agent-session.mjs', 'src/runtime/publisher.mjs', 'src/cli/haib.mjs', 'src/observability/statistics.mjs', 'src/observability/http.mjs',
     'src/observability/history.mjs', 'src/observability/runtime.mjs', 'src/ui/format.mjs', 'src/ui/panel.mjs']) {
     if (!files.some(file => file.path === required)) throw new Error('Package is missing a required runtime file');
   }

@@ -3,9 +3,14 @@ import { VERSION, versionInfo } from '../version.mjs';
 import { startSharedBridge } from '../runtime/shared-bridge.mjs';
 import { launchSharedAgent, readSharedStatus } from '../runtime/agent-session.mjs';
 import { createPanel, supportsPanel } from '../ui/panel.mjs';
+import { startPublisher } from '../runtime/publisher.mjs';
+import { formatApplicationEvent } from '../app-status.mjs';
 
 const help = [
   'HAI Bridge — shared bridge and independent tools', '',
+  '  haib publish [--server-config PATH | --profile-dir PATH] [--plain | --json]',
+  '      A端前台运行TLS/出站SSH，不启用B面板或启动AI工具。',
+  '      一次选择：hai-bridge use-publisher --server-config EXISTING_REAL_SERVER',
   '  haib [--client-config PATH | --profile-dir PATH] [--plain | --json]',
   '      前台运行 B 桥接，不启动 AI 工具；Ctrl-C 只停止本次自有桥接。',
   '  haib codex [--client-config PATH | --profile-dir PATH] [--project PATH] [-- CODEX_ARGS]',
@@ -20,6 +25,7 @@ const help = [
   '当前只支持 Codex；TTY默认显示状态面板，--plain用文本，--json用安全事件。', '',
 ].join('\n');
 const errors = {
+  PUBLISHER_CONFIG_INVALID: '所选 A 配置或默认指针不可用。用 hai-bridge use-publisher --server-config PATH 选择已有真实配置，或 haib publish --server-config PATH。坏指针不自动覆盖，不重新生成身份。',
   CLIENT_CONFIG_INVALID: '所选 B 配置无效或不可读取。先用 hai-bridge use-client --client-config PATH 选择已有真实配置，或显式指定配置；不重新登记。',
   LOCAL_BRIDGE_MISSING: '未找到共享桥接。请先在另一终端运行 haib（使用同一配置）。没有自动启动 HTTP/SSH。',
   LOCAL_BRIDGE_UNTRUSTED: '本地监听不是同配置的可信共享桥接（可能为旧 start/connect-app）。不会接管或停止它；确认并自行停止旧实例后运行 haib。',
@@ -54,7 +60,7 @@ function statusText(s) {
 }
 
 export async function runHaib(argv = process.argv.slice(2), {
-  terminal = process.stdout, startBridge = startSharedBridge,
+  terminal = process.stdout, startBridge = startSharedBridge, publish = startPublisher,
   signals = process, env = process.env, output = text => process.stdout.write(text), errorOutput = text => process.stderr.write(text),
 } = {}) {
   let parsed;
@@ -66,6 +72,11 @@ export async function runHaib(argv = process.argv.slice(2), {
   const selection = { clientFile: options.clientConfig, profileDir: options.profileDir };
   let panel;
   try {
+    if (command === 'publish') {
+      if (!options.json) output('HAI publisher: A端前台转发；请保持HAI/VPN及本终端运行。Ctrl-C仅停止本次publisher，不停止HAI或接管其他监听。' + String.fromCharCode(10));
+      return await publish({ serverFile: options.serverConfig, profileDir: options.profileDir }, { signals,
+        onEvent(event) { output((options.json ? JSON.stringify(event) : formatApplicationEvent(event)) + String.fromCharCode(10)); } });
+    }
     if (command === 'status') {
       const result = await readSharedStatus(selection, { signals, check: !!options.check });
       output(options.json ? JSON.stringify(result.snapshot) + '\n' : statusText(result.snapshot));

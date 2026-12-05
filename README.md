@@ -1,5 +1,7 @@
 # HAI Bridge
 
+0.6.2：B 的 haib codex 和旧 start/codex 工具入口默认使用 --approve-for-me 自动审核，保留 workspace-write 和 Windows MXC。显式沙箱、审批策略和权限配置优先；普通 codex 的 Plus 登录不由 Bridge 改写。详见[共享命令](docs/haib-shared-usage.md)。
+
 2026-11-29：0.6.1 新增 Mac A 的 haib publish 和 use-publisher 原配置选择，[安装/启动与两端升级边界](docs/mac-publisher.md)。只改 A 入口，不改传输/设备认证；已有 Windows B 0.6.0 无需因此升级。不会自动安装或切换个人默认配置，实际混合版本链路仍未验证。
 
 2026-11-26：0.6.0 实现独立共享桥接、多终端 Codex、status/--check、[轻量TUI](docs/haib-tui.md)及[JSON/JSONL安全历史](docs/haib-history.md)。B 只需更新程序，沿用原配置/设备批准；A/ECS不改。新版不会自动安装到其他设备。[一次Windows升级与检查](docs/shared-upgrade.md)，[共享命令](docs/haib-shared-usage.md)。本机结果不等同 Windows/WSL 实测。
@@ -32,14 +34,14 @@ haib publish
 
 没有安装也可在源码目录执行 node bin/hai-bridge.mjs use-publisher --server-config PATH，以后 npm run publish。正确默认项不重复选择。保留原 hai proxy start、公司 VPN 和认证；publisher 前台终端保持打开，Ctrl-C停止自有转发。升级程序不改变凭据期限；v1短证书和v2自动会话不同，见[凭据与设备信任](docs/credentials.md)。
 
-## 安装与版本（0.6.1；B 0.6.0 可保留）
+## 安装与版本（0.6.2）
 
 源码工作区运行 npm run pack 可生成本地 .tgz 包和 SHA-256，方便将同一份代码交付其他设备。没有发布到 npm；安装包不含 .local、mydocs、explore 或凭证。
 
 既有安装包不会自动更新。npm run pack:shared一次生成程序+检查脚本的外层交付包，适合Windows集中升级；npm run pack仍仅生成普通安装包。每个构建记录HEAD/dirty/SHA-256，不覆盖旧包。11月26日的0.6.0交付包构建时含未提交改动，保留其原哈希/状态；11月29日按用户要求分批本地归档，不推送，也不将旧包改写为干净构建。0.5.1历史产物保留。
 
 ~~~sh
-npm install --global --offline --ignore-scripts --no-audit --no-fund ./hai-bridge-0.6.1.tgz
+npm install --global --offline --ignore-scripts --no-audit --no-fund ./hai-bridge-0.6.2.tgz
 hai-bridge --version
 hai-bridge dev --port 0
 ~~~

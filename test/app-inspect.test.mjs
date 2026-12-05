@@ -14,6 +14,7 @@ import { inspectApplication, formatApplicationInspection } from '../src/app-insp
 
 const execute = promisify(execFile), cli = fileURLToPath(new URL('../bin/hai-bridge.mjs', import.meta.url));
 const POISON = 'SYNTHETIC-SECRET-DO-NOT-EXPORT';
+const healthyStatus = process.platform === 'win32' ? 'warn' : 'pass';
 let temporary, pairs, clock, serial = 0;
 before(async () => {
   temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'hai-inspect-'));
@@ -62,7 +63,8 @@ function check(report, id) { return report.checks.find(c => c.id === id); }
 test('offline inspection reads only public certs/config and metadata, never private or HAI contents', async () => {
   for (const role of ['publisher', 'client']) {
     const f = await fixture(role), report = await f.inspect();
-    assert.equal(report.status, 'pass'); safe(report);
+    assert.equal(report.status, healthyStatus); safe(report);
+    if (process.platform === 'win32') assert.equal(check(report, 'windows_acl').status, 'warn');
     assert.equal(check(report, 'tls.client.pin').status, 'pass');
     assert.equal(check(report, 'tls.client.issuer_purpose').status, 'pass');
     assert.deepEqual(f.ports, role === 'client' ? [18084, 18085] : [18081]);
@@ -120,7 +122,7 @@ test('default pointer/client profile is checked safely and missing or poisoned d
   const pointerData = { schema_version: 1, transport: 'app-tls', role: 'publisher-default', server_config: f.file };
   await fs.writeFile(pointer, JSON.stringify(pointerData), { mode: 0o600 });
   let report = await inspectApplication({ role: 'publisher', profileDir: profile }, f.dependencies);
-  assert.equal(report.status, 'pass'); safe(report);
+  assert.equal(report.status, healthyStatus); safe(report);
   for (const change of [{ server_config: 'relative.json' }, { secret: POISON }, { schema_version: 2 }]) {
     await fs.writeFile(pointer, JSON.stringify({ ...pointerData, ...change }));
     report = await inspectApplication({ role: 'publisher', profileDir: profile }, f.dependencies);
@@ -130,7 +132,7 @@ test('default pointer/client profile is checked safely and missing or poisoned d
   report = await inspectApplication({ role: 'publisher', profileDir: profile }, f.dependencies);
   assert.equal(report.status, 'fail');
   const b = await fixture(); report = await inspectApplication({ role: 'client', profileDir: b.root }, b.dependencies);
-  assert.equal(report.status, 'pass');
+  assert.equal(report.status, healthyStatus);
   report = await inspectApplication({ role: 'client', profileDir: path.join(f.root, 'absent') }, f.dependencies);
   assert.equal(report.status, 'fail'); safe(report);
 });
@@ -139,7 +141,7 @@ test('client pointer inspection follows the selected config without reading keys
   const f = await fixture(), pointer = path.join(f.root, 'client-default.json'); f.allowed.add(pointer);
   await fs.writeFile(pointer, JSON.stringify({ schema_version: 1, role: 'client-default', client_config: f.file }), { mode: 0o600 });
   let report = await inspectApplication({ role: 'client', profileDir: f.root }, f.dependencies);
-  assert.equal(report.status, 'pass'); assert.equal(check(report, 'default.pointer').status, 'pass'); safe(report);
+  assert.equal(report.status, healthyStatus); assert.equal(check(report, 'default.pointer').status, 'pass'); safe(report);
   f.reads.length = 0; await fs.writeFile(pointer, JSON.stringify({ schema_version: 1, role: 'client-default', client_config: 'relative.json', secret: POISON }));
   report = await inspectApplication({ role: 'client', profileDir: f.root }, f.dependencies);
   assert.equal(report.status, 'fail'); assert.deepEqual(f.reads, ['client-default.json']); safe(report);

@@ -14,6 +14,9 @@ async function directory(t) {
 }
 
 test('pairing exports only the bridge token, refuses overwrites, and rereads rotated HAI credentials', async t => {
+  const inheritedToken = process.env.HAI_BRIDGE_TOKEN;
+  delete process.env.HAI_BRIDGE_TOKEN;
+  t.after(() => { if (inheritedToken === undefined) delete process.env.HAI_BRIDGE_TOKEN; else process.env.HAI_BRIDGE_TOKEN = inheritedToken; });
   const dir = await directory(t);
   const serverFile = path.join(dir, 'server.json'), authFile = path.join(dir, 'auth.json');
   await writePrivateFile(authFile, JSON.stringify({ OPENAI_API_KEY: 'first-hai-key', tokens: { refresh_token: 'NOT-EXPORTED' } }));

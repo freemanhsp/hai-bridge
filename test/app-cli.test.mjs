@@ -348,7 +348,7 @@ test('private B delivery contains a clean runtime and only B identity; installed
   const result = await buildApplicationDelivery({ pairingDirectory: serverInfo.clientDirectory,
     outputRoot: path.join(temporary, 'delivery'), npmCli: process.env.npm_execpath });
   const { stdout } = await execute('tar', ['-tzf', result.archive]);
-  const files = stdout.trim().split(String.fromCharCode(10)).filter(file => !file.endsWith('/'));
+  const files = stdout.trim().split(/\r?\n/).filter(file => !file.endsWith('/'));
   assert.equal(files.length, 8);
   assert.equal(files.some(file => file.includes('server.key') || file.includes('ca.key') || file.includes('known_hosts')), false);
   const extracted = path.join(temporary, 'delivery-extracted'); await fs.mkdir(extracted);

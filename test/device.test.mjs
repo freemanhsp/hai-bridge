@@ -25,7 +25,7 @@ import { checkApplicationClient } from '../src/app-checks.mjs';
 import { checkDeviceClient } from '../src/device-checks.mjs';
 import { enrollDevice } from '../src/device-enrollment.mjs';
 import { startSession } from '../src/session.mjs';
-import { rawRequest, listen } from './helpers.mjs';
+import { rawRequest, listen, availablePorts } from './helpers.mjs';
 import { closeServer as close } from '../src/app-transport.mjs';
 
 const execute = promisify(execFile);
@@ -71,8 +71,7 @@ const local = (service, b, route = '/openai/v1/models', options = {}) => rawRequ
   headers: { authorization: 'Bearer ' + b.token }, ...options });
 async function runtimeProfile(f) {
   const raw = await readPrivateJson(f.initialized.clientFile);
-  const port = async () => { const s = net.createServer(); const value = Number(new URL(await listen(s)).port); await close(s); return value; };
-  raw.local_port = await port(); raw.tunnel_port = await port(); raw.reconnect = false;
+  [raw.local_port, raw.tunnel_port] = await availablePorts(); raw.reconnect = false;
   await replacePrivate(f.initialized.clientFile, JSON.stringify(raw));
   return loadApplicationConfig(f.initialized.clientFile, 'client');
 }
@@ -329,8 +328,13 @@ test('A startup automatically renews near-expiry and expired leaves without chan
   for (const days of [1, 0]) {
     const temporary = path.join(directory, 'synthetic-leaf.pem');
     if (days === 1) {
-      await execute('openssl', ['x509', '-in', path.join(directory, 'server.pem'), '-CA', path.join(directory, 'ca.pem'),
-        '-CAkey', path.join(directory, 'ca.key'), '-set_serial', '17', '-days', '1', '-out', temporary]);
+      const csr = path.join(directory, 'synthetic-leaf.csr'), extensions = path.join(directory, 'synthetic-leaf.cnf');
+      await createPrivate(extensions, ['basicConstraints=critical,CA:FALSE', 'extendedKeyUsage=serverAuth',
+        'subjectAltName=DNS:' + f.b.pair.trust.server_name, ''].join('\n'));
+      await execute('openssl', ['req', '-new', '-key', path.join(directory, 'server.key'),
+        '-subj', '/CN=' + f.b.pair.trust.server_name, '-out', csr]);
+      await execute('openssl', ['x509', '-req', '-in', csr, '-CA', path.join(directory, 'ca.pem'),
+        '-CAkey', path.join(directory, 'ca.key'), '-set_serial', '17', '-days', '1', '-extfile', extensions, '-out', temporary]);
     } else {
       // LibreSSL rejects x509 -days 0. Sign an actually expired fixture with
       // explicit past dates instead; do not skip the expired-leaf branch.
@@ -340,7 +344,9 @@ test('A startup automatically renews near-expiry and expired leaves without chan
       await createPrivate(index, ''); await createPrivate(serial, '17\n');
       await createPrivate(settings, [
         '[ca]', 'default_ca = issuer', '[issuer]',
-        'database = ' + index, 'serial = ' + serial, 'new_certs_dir = ' + issuer,
+        'database = ' + index.replaceAll(String.fromCharCode(92), '/'),
+        'serial = ' + serial.replaceAll(String.fromCharCode(92), '/'),
+        'new_certs_dir = ' + issuer.replaceAll(String.fromCharCode(92), '/'),
         'default_md = sha256', 'policy = identity', 'x509_extensions = server',
         '[identity]', 'commonName = supplied', '[server]',
         'basicConstraints = critical,CA:FALSE', 'extendedKeyUsage = serverAuth',

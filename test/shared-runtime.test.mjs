@@ -18,7 +18,7 @@ import { startDevicePublisher } from '../src/device-transport.mjs';
 import { runSharedBridge, querySharedBridge } from '../src/runtime/shared-bridge.mjs';
 import { createLocalControl, boundedLoopbackJson } from '../src/runtime/local-http.mjs';
 import { canonicalLocalJson, createLocalHello, createLocalRequest, LOCAL_ROUTES } from '../src/runtime/local-protocol.mjs';
-import { rawRequest } from './helpers.mjs';
+import { rawRequest, availablePorts } from './helpers.mjs';
 
 let directory, info, publisher, upstream, sshKey, hosts, count = 0;
 const seen = [], privateKey = 'SYNTHETIC-HAI-KEY-ONLY';
@@ -37,7 +37,7 @@ before(async () => {
   const config = await loadApplicationConfig(info.serverFile, 'publisher'); publisher = await startHaiPublisher(config.pair, { config });
 });
 after(async () => { await publisher?.close(); await closeServer(upstream); if (directory) await fs.rm(directory, { recursive: true, force: true }); });
-async function freePort() { const s = net.createServer(), port = await listen(s); await closeServer(s); return port; }
+async function freePort() { return (await availablePorts(1))[0]; }
 async function client(name) {
   const file = path.join(directory, name + '.json');
   await initializeApplicationClient(file, { hai: true, pairingDirectory: info.clientDirectory, sshTarget: 'synthetic@relay.invalid',
@@ -184,19 +184,24 @@ test('two actual processes compete for one HTTP owner and only one SSH stub', { 
   await fs.writeFile(stub, `import net from 'node:net'; const sockets=new Set(); const server=net.createServer(a=>{const b=net.connect(Number(process.argv[3]),'127.0.0.1'); for(const s of [a,b]){sockets.add(s); s.on('error',()=>{a.destroy();b.destroy();});s.once('close',()=>{sockets.delete(s);a.destroy();b.destroy();});}a.pipe(b).pipe(a);});const stop=()=>{for(const s of sockets)s.destroy();server.close(()=>process.exit(0));};process.once('SIGTERM',stop);process.once('SIGINT',stop);server.listen(Number(process.argv[2]),'127.0.0.1');`);
   const runtime = pathToFileURL(fileURLToPath(new URL('../src/runtime/shared-bridge.mjs', import.meta.url))).href;
   const loader = pathToFileURL(fileURLToPath(new URL('../src/app-config.mjs', import.meta.url))).href;
-  await fs.writeFile(runner, `import {spawn} from 'node:child_process'; import {loadApplicationConfig} from ${JSON.stringify(loader)}; import {runSharedBridge} from ${JSON.stringify(runtime)}; const c=await loadApplicationConfig(process.argv[2],'client');let spawns=0;const result=await runSharedBridge(c,{onEvent:e=>console.log(JSON.stringify(e)),runtimeOptions:{spawnProcess(_c,args){spawns++;return spawn(process.execPath,[${JSON.stringify(stub)},args[args.indexOf('-L')+1].split(':')[1],process.argv[3]],{stdio:['ignore','ignore','pipe'],shell:false});}}});console.log(JSON.stringify({result,spawns}));`);
+  await fs.writeFile(runner, `import {spawn} from 'node:child_process'; import {EventEmitter} from 'node:events'; import {loadApplicationConfig} from ${JSON.stringify(loader)}; import {runSharedBridge} from ${JSON.stringify(runtime)}; const signals=new EventEmitter();process.on('message',value=>{if(value==='stop')signals.emit('SIGTERM');});const c=await loadApplicationConfig(process.argv[2],'client');let spawns=0;const result=await runSharedBridge(c,{signals,onEvent:e=>console.log(JSON.stringify(e)),runtimeOptions:{spawnProcess(_c,args){spawns++;return spawn(process.execPath,[${JSON.stringify(stub)},args[args.indexOf('-L')+1].split(':')[1],process.argv[3]],{stdio:['ignore','ignore','pipe'],shell:false});}}});console.log(JSON.stringify({result,spawns}));process.disconnect();`);
   const processes = [0, 1].map(() => {
-    const child = spawn(process.execPath, [runner, file, String(publisher.port)], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [runner, file, String(publisher.port)], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
     const item = { child, lines: [], stderr: '' }; let pending = '';
     child.stdout.on('data', data => { pending += data; const lines = pending.split(String.fromCharCode(10)); pending = lines.pop(); for (const line of lines) if (line) item.lines.push(JSON.parse(line)); });
     child.stderr.on('data', data => { item.stderr += data; }); item.closed = new Promise(resolve => child.once('close', resolve)); return item;
   });
-  t.after(async () => { for (const item of processes) if (item.child.exitCode === null) item.child.kill('SIGTERM'); await Promise.all(processes.map(item => item.closed)); });
+  t.after(async () => {
+    for (const item of processes) if (item.child.exitCode === null && item.child.connected) item.child.send('stop');
+    await Promise.race([Promise.all(processes.map(item => item.closed)), pause(3000)]);
+    for (const item of processes) if (item.child.exitCode === null) item.child.kill('SIGTERM');
+    await Promise.all(processes.map(item => item.closed));
+  });
   for (let i = 0; i < 100 && !processes.some(item => item.lines.some(line => line.result?.alreadyRunning)); i++) await pause(30);
   const duplicate = processes.find(item => item.lines.some(line => line.result?.alreadyRunning)); assert.ok(duplicate); await duplicate.closed;
   assert.equal(duplicate.lines.at(-1).spawns, 0);
   const owner = processes.find(item => item !== duplicate); assert.equal((await querySharedBridge(config, { check: true })).snapshot.ready, true);
-  owner.child.kill('SIGTERM'); await owner.closed; assert.equal(owner.lines.at(-1).spawns, 1);
+  owner.child.send('stop'); await owner.closed; assert.equal(owner.lines.at(-1).spawns, 1);
   assert.equal(owner.lines.at(-1).result.code, 130); assert.equal(processes.every(item => !item.stderr), true);
   await assertPortFree(config.localPort); await assertPortFree(config.tunnelPort);
 });

@@ -34,7 +34,7 @@ test('shared check API requires an explicit trusted private 0.6.0 or 0.6.1 runti
   for (const candidate of [undefined, 'bin/hai-bridge.mjs', path.join(root, 'bin', 'haib.mjs')]) await assert.rejects(loadSharedCheckApi(candidate), /Explicit installed CLI/);
   const directory = await temporary(t); await fs.mkdir(path.join(directory, 'bin'));
   for (const metadata of [{ name: 'hai-bridge', version: '0.5.1', private: true }, { name: 'hai-bridge', version: '0.6.0', private: false },
-    { name: 'hai-bridge', version: '0.6.2', private: true }, { name: 'hai-bridge', version: '9.0.0', private: true }]) {
+    { name: 'hai-bridge', version: '0.6.3', private: true }, { name: 'hai-bridge', version: '9.0.0', private: true }]) {
     await fs.writeFile(path.join(directory, 'package.json'), JSON.stringify(metadata));
     await assert.rejects(loadSharedCheckApi(path.join(directory, 'bin', 'hai-bridge.mjs')), /trusted hai-bridge 0.6.0/);
   }
@@ -120,7 +120,7 @@ test('explicit online-help branch uses only mocked real config/readiness/help an
 
 test('PowerShell delivery has safe paths/no control characters and never changes system policy', async () => {
   const script = await fs.readFile(path.join(root, 'scripts', 'windows-shared-upgrade.ps1'), 'utf8');
-  assert.equal([...script].some(char => char.charCodeAt(0) < 32 && char !== String.fromCharCode(10)), false);
+  assert.equal([...script.replaceAll('\r\n', '\n')].some(char => char.charCodeAt(0) < 32 && char !== String.fromCharCode(10)), false);
   assert.ok(script.includes("'.hai-bridge-v2-hai/client.json'"));
   assert.ok(script.includes("'node_modules/hai-bridge/bin/hai-bridge.mjs'"));
   assert.ok(script.includes("'.hai-bridge/results'")); assert.ok(script.includes('Number.parseInt(process.versions.node)'));

@@ -15,6 +15,7 @@ const help = [
   '      前台运行 B 桥接，不启动 AI 工具；Ctrl-C 只停止本次自有桥接。',
   '  haib codex [--client-config PATH | --profile-dir PATH] [--project PATH] [-- CODEX_ARGS]',
   '      使用已运行的可信桥接，只启动本终端的 Codex。支持多个终端/项目。',
+  '      默认 --approve-for-me 自动审核；显式沙箱、审批策略或权限配置优先。',
   '  haib status [--client-config PATH | --profile-dir PATH] [--check] [--json]',
   '      默认只读本地快照；--check 做有界 TLS/health/models 检查，不推理。',
   '  haib --help | haib --version | haib version --json', '',

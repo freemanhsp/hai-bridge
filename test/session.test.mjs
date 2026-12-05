@@ -116,7 +116,7 @@ test('use-client changes only its explicit pointer; a missing selected config ne
   assert.equal(await resolveDefaultClientFile(root), two.file);
   let starts = 0;
   await assert.rejects(startSession({ profileDir: root, project }, { launchCodex: async () => { starts++; return 0; } }));
-  assert.equal(starts, 0); assert.ok((await fs.readFile(pointer, 'utf8')).includes(two.file));
+  assert.equal(starts, 0); assert.equal(JSON.parse(await fs.readFile(pointer, 'utf8')).client_config, two.file);
 });
 
 test('default resolution preserves legacy fallback only when no pointer exists and rejects invalid pointers', async () => {
@@ -289,7 +289,8 @@ test('Windows termination targets only own live child; repeated stops and exited
   const result = runCodex({ token: 'synthetic-child-token', model: 'session-model' }, 'http://127.0.0.1:18084', [], syntheticEnv, {
     platform: 'win32', signals, signal: abort.signal, spawnProcess: (_command, args) => {
       assert.ok(args.includes('windows.sandbox="mxc"'));
-      assert.equal(args[args.indexOf('--sandbox') + 1], 'workspace-write');
+      assert.ok(args.includes('--approve-for-me'));
+      assert.equal(args.includes('--sandbox'), false);
       return child;
     },
     terminateTree(value) { assert.equal(value, child); treeStops++; process.nextTick(() => child.emit('close', null)); } });
@@ -345,7 +346,7 @@ test('offline installed package can setup and start one synthetic Codex off-sour
     { cwd: project, timeout: 20000, env: { ...process.env, PATH: shimRoot + path.delimiter + process.env.PATH, HAI_CODEX_EXECUTABLE: codex, HAI_TEST_REPORT: report } });
   const short = JSON.parse(await fs.readFile(report));
   assert.equal(short.cwd, project); assert.equal(short.hasToken, true);
-  assert.ok(short.args.indexOf('--sandbox') > short.args.indexOf('exec'));
-  assert.equal(short.args[short.args.indexOf('--sandbox') + 1], 'workspace-write');
+  assert.ok(short.args.indexOf('--approve-for-me') > short.args.indexOf('exec'));
+  assert.equal(short.args.includes('--sandbox'), false);
   assert.equal(JSON.stringify(short.args).includes(config.token), false); await released(config);
 });

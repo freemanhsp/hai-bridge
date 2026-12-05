@@ -214,7 +214,7 @@ test('real delivery has nine allowlisted files and can be installed/imported pri
   const result = await buildApplicationDelivery({ pairingDirectory: serverInfo.clientDirectory, mode: 'hai',
     outputRoot: path.join(temporary, 'delivery'), npmCli: process.env.npm_execpath });
   const { stdout } = await execute('tar', ['-tzf', result.archive]);
-  const files = stdout.trim().split('\n').filter(f => !f.endsWith('/')); assert.equal(files.length, 9);
+  const files = stdout.trim().split(/\r?\n/).filter(f => !f.endsWith('/')); assert.equal(files.length, 9);
   assert.equal(files.some(f => /server.key|ca.key|auth.json|known_hosts/.test(f)), false);
   const extracted = path.join(temporary, 'extract'); await fs.mkdir(extracted);
   await execute('tar', ['-xzf', result.archive, '-C', extracted]);

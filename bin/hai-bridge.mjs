@@ -99,7 +99,8 @@ start owns B connection + one Codex invocation; exit closes only its resources. 
 start keeps the project as Codex working directory; it does not install a background service.
 haib runs B shared bridge; haib codex runs one independent tool; haib publish runs A publisher.
 use-publisher selects an existing A config; setup-publisher still refuses overwriting an existing default.
-Windows defaults to MXC + workspace-write; explicit sandbox choices are preserved.
+Client tools default to --approve-for-me automatic review; Windows retains MXC.
+Explicit sandbox, approval-policy and permission-profile choices are preserved.
 `;
 
 async function main() {

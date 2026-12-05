@@ -21,6 +21,7 @@ import { buildRelease } from '../scripts/pack.mjs';
 import { initializeDevicePublisher, initializeDeviceClient } from '../src/device-config.mjs';
 import { issueInvitation, registerDevice, enrollmentRequest, changeDeviceState } from '../src/device-registry.mjs';
 import { startDevicePublisher } from '../src/device-transport.mjs';
+import { availablePorts } from './helpers.mjs';
 
 const execute = promisify(execFile), cli = fileURLToPath(new URL('../bin/haib.mjs', import.meta.url));
 const KEY = 'SYNTHETIC-UPSTREAM-ONLY', env = { ...process.env, HAI_CODEX_EXECUTABLE: process.execPath };
@@ -49,7 +50,7 @@ before(async () => {
   const config = await loadApplicationConfig(info.serverFile, 'publisher'); publisher = await startHaiPublisher(config.pair, { config });
 });
 after(async () => { await publisher?.close(); await closeServer(upstream); if (root) await fs.rm(root, { recursive: true, force: true }); });
-async function port() { const s = net.createServer(), p = await listen(s); await closeServer(s); return p; }
+async function port() { return (await availablePorts(1))[0]; }
 async function client(name) {
   const directory = path.join(root, 'profiles', name); await fs.mkdir(directory, { recursive: true, mode: 0o700 });
   const file = path.join(directory, 'client.json');
@@ -104,6 +105,8 @@ test('two project tools share one bridge; cancelling one leaves the other and SS
   await Promise.all([one.started, two.started]);
   assert.equal(one.capture.options.cwd, project); assert.equal(two.capture.options.cwd, secondProject);
   for (const capture of [one.capture, two.capture]) {
+    assert.ok(capture.args.includes('--approve-for-me'));
+    assert.equal(capture.args.includes('--sandbox'), false);
     assert.equal(capture.options.env.HAI_BRIDGE_TOKEN, config.token); assert.equal(capture.options.shell, false);
     assert.equal(JSON.stringify(capture.args).includes(config.token), false); assert.equal(JSON.stringify(capture.args).includes(KEY), false);
     assert.equal(JSON.stringify(capture.args).includes(config.identityFile), false);

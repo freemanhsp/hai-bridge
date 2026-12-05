@@ -14,10 +14,14 @@ function hasCodexConfig(args, key) {
 
 export function codexArguments(config, origin, userArgs, { platform = process.platform } = {}) {
   const subcommand = userArgs.findIndex(value => ['exec', 'e', 'review', 'resume', 'fork'].includes(value));
-  const explicitPermissions = userArgs.some(arg => ['-s', '--sandbox', '--permission-profile', '--approve-for-me',
-    '--full-auto', '--dangerously-bypass-approvals-and-sandbox'].includes(arg)
+  const explicitPermissions = userArgs.some(arg => ['-s', '--sandbox', '--permission-profile', '--approve-for-me', '--not-so-yolo',
+    '--full-auto', '--dangerously-bypass-approvals-and-sandbox', '--yolo'].includes(arg)
     || arg.startsWith('--sandbox=') || arg.startsWith('--permission-profile=') || /^-s.+/.test(arg))
     || hasCodexConfig(userArgs, 'sandbox_mode');
+  const explicitApproval = userArgs.some(arg => ['-a', '--ask-for-approval'].includes(arg)
+    || arg.startsWith('--ask-for-approval=') || /^-a.+/.test(arg))
+    || hasCodexConfig(userArgs, 'approval_policy') || hasCodexConfig(userArgs, 'approvals_reviewer');
+  const automaticApproval = !explicitPermissions && !explicitApproval;
   const values = {
     model_provider: 'hai-bridge', model: config.model,
     'model_providers.hai-bridge.name': 'HAI Bridge',
@@ -26,17 +30,22 @@ export function codexArguments(config, origin, userArgs, { platform = process.pl
     'model_providers.hai-bridge.env_key': 'HAI_BRIDGE_TOKEN',
     'model_providers.hai-bridge.requires_openai_auth': false,
     'model_providers.hai-bridge.supports_websockets': false,
-    web_search: 'disabled', approval_policy: 'on-request',
+    web_search: 'disabled',
     'feedback.enabled': false, 'analytics.enabled': false,
   };
-  // Windows 0.171.0 was verified with MXC + the explicit workspace-write CLI flag.
-  // Never replace an explicit backend, permission profile or read-only selection.
+  if (!hasCodexConfig(userArgs, 'approval_policy')) values.approval_policy = 'on-request';
+  // Automatic review supplies workspace-write itself; combining it with --sandbox is invalid.
+  // Preserve explicit sandbox, approval, backend and permission-profile choices.
   if (platform === 'win32' && !hasCodexConfig(userArgs, 'windows.sandbox')) values['windows.sandbox'] = 'mxc';
   const permissionArgs = [];
-  if (!explicitPermissions) {
-    // review has no local --sandbox option; retain its config-based compatibility path.
-    if (subcommand !== -1 && userArgs[subcommand] === 'review') values.sandbox_mode = 'workspace-write';
-    else permissionArgs.push('--sandbox', 'workspace-write');
+  if (subcommand !== -1 && userArgs[subcommand] === 'review') {
+    // review has neither local --sandbox nor --approve-for-me; use equivalent config.
+    if (!explicitPermissions) values.sandbox_mode = 'workspace-write';
+    if (automaticApproval) values.approvals_reviewer = 'auto_review';
+  } else if (automaticApproval) {
+    permissionArgs.push('--approve-for-me');
+  } else if (!explicitPermissions) {
+    permissionArgs.push('--sandbox', 'workspace-write');
   }
   // Spawn arguments are never interpolated into shell command text.
   const overrides = Object.entries(values).flatMap(([key, value]) => ['-c', `${key}=${JSON.stringify(value)}`]);

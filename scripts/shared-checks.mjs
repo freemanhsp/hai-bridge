@@ -9,7 +9,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const SUPPORTED_VERSIONS = ['0.6.0', '0.6.1'], self = fileURLToPath(import.meta.url), NL = String.fromCharCode(10);
+const SUPPORTED_VERSIONS = ['0.6.0', '0.6.1', '0.6.2'], self = fileURLToPath(import.meta.url), NL = String.fromCharCode(10);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const fail = name => { throw Object.assign(new Error('Shared check failed'), { check: name }); };
 function deadline(task, ms = 15000) {
@@ -31,7 +31,7 @@ export async function loadSharedCheckApi(cli) {
   if (typeof cli !== 'string' || !path.isAbsolute(cli) || path.basename(cli) !== 'hai-bridge.mjs') throw new Error('Explicit installed CLI required');
   const root = path.dirname(path.dirname(cli));
   const metadata = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
-  if (metadata.name !== 'hai-bridge' || !SUPPORTED_VERSIONS.includes(metadata.version) || metadata.private !== true) throw new Error('Expected trusted hai-bridge 0.6.0 or 0.6.1');
+  if (metadata.name !== 'hai-bridge' || !SUPPORTED_VERSIONS.includes(metadata.version) || metadata.private !== true) throw new Error('Expected trusted hai-bridge 0.6.0, 0.6.1 or 0.6.2');
   const modules = ['runtime/shared-bridge', 'runtime/local-protocol', 'app-transport', 'app-runtime', 'observability/http',
     'agents/registry', 'device-config', 'app-config', 'device-store', 'runtime/agent-session', 'ui/format'];
   return Object.assign({}, ...await Promise.all(modules.map(name => import(pathToFileURL(path.join(root, 'src', name + '.mjs')).href))), { checkedRuntimeVersion: metadata.version });

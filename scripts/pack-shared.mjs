@@ -10,7 +10,7 @@ const execute = promisify(execFile), sourceRoot = fileURLToPath(new URL('../', i
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 export async function buildSharedDelivery({ root = sourceRoot, outputRoot = path.join(root, '.local', 'artifacts'), npmCli = process.env.npm_execpath } = {}) {
   const release = await buildRelease({ root, outputRoot, npmCli });
-  if (!['0.6.0', '0.6.1'].includes(release.version)) throw new Error('Shared delivery requires a tested 0.6.0 or 0.6.1 runtime');
+  if (!['0.6.0', '0.6.1', '0.6.2'].includes(release.version)) throw new Error('Shared delivery requires a tested 0.6.0, 0.6.1 or 0.6.2 runtime');
   const bundle = path.join(release.directory, 'shared-delivery'); await fs.mkdir(bundle, { mode: 0o700 });
   const files = [];
   for (const [name, source] of [[release.filename, release.archive], ['shared-checks.mjs', path.join(root, 'scripts', 'shared-checks.mjs')],

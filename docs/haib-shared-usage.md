@@ -1,4 +1,6 @@
-# 共享 haib 使用说明（0.6.0）
+# 共享 haib 使用说明（0.6.2）
+
+0.6.2：客户端工具默认自动审核，haib codex 无需再手工追加 --approve-for-me。旧 hai-bridge start/codex 共用同一个默认策略。
 
 2026-11-26：0.6.0包含共享桥接、独立工具、本次/累计统计、安全历史与纯显示TUI。[一次升级与检查](shared-upgrade.md)只更新B程序，不重新登记或更改A/ECS。以前安装的0.5.1包/临时函数不会自动改变语义；本文不是新版Windows验收结果。
 
@@ -34,7 +36,11 @@ node bin/haib.mjs codex --client-config /ABS/PATH/client.json --project /ABS/PAT
 
 haib codex --help只显示Bridge帮助，离线且不加载默认配置。haib codex -- --help启动已安装工具的帮助，仍需可信桥接并做就绪检查，没有推理POST；不把帮助成功视作读写权限通过。
 
-Windows默认workspace-write/MXC，其他系统无Windows键；显式只读、权限profile和backend保持原样。管理配置仍生效，不关闭sandbox或修改执行策略。程序只检查已安装Codex的文件/执行权限，不运行安装器或下载；HAI_CODEX_EXECUTABLE可设为绝对可执行路径或npm codex.js，拒绝cmd/bat。工具启动前解析一次，同一程序入口传给本次spawn；token仅放子进程环境，不写argv/全局配置。
+默认 --approve-for-me 将审批交给自动审核，并保留 workspace-write；Windows 仍使用 MXC，其他系统无 Windows 键。自动审核仍可拒绝操作。显式 --sandbox、--permission-profile、-a/--ask-for-approval 或 approval_policy/approvals_reviewer 配置优先，不额外注入自动审核参数；用户自行传入 --approve-for-me 时也不重复添加。管理配置仍生效。review 子命令没有本地 --approve-for-me 参数，使用 sandbox_mode/approvals_reviewer 配置实现同一默认策略。
+
+需要人工审批时用 haib codex -- -a on-request；只读时用 haib codex -- --sandbox read-only。默认审批只影响 Bridge 启动的工具子进程，不改写普通 Codex 的配置或 Plus 认证文件。
+
+程序只检查已安装Codex的文件/执行权限，不运行安装器或下载；HAI_CODEX_EXECUTABLE可设为绝对可执行路径或npm codex.js，拒绝cmd/bat。工具启动前解析一次，同一程序入口传给本次spawn；token仅放子进程环境，不写argv/全局配置。
 
 ## 生命周期与提示
 

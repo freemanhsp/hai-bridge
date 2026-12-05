@@ -1,6 +1,6 @@
 {
   "name": "hai-bridge",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "private": true,
   "type": "module",
   "description": "Cross-device HAI bridge CLI with isolated mock or explicit real HAI over application TLS, device authentication and outbound SSH.",

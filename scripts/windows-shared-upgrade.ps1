@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 # Default checks use injected HTTP/readiness/TCP/tool stubs, not real SSH/TLS or models.
 # OnlineHelp uses the original ECS/A route, GETs and Codex --help, never inference.
 $manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'delivery.json') -Raw | ConvertFrom-Json
-if ($manifest.schema_version -ne 1 -or $manifest.version -notin @('0.6.0', '0.6.1') -or $manifest.runtime.filename -ne ('hai-bridge-' + $manifest.version + '.tgz')) { throw 'Delivery manifest mismatch.' }
+if ($manifest.schema_version -ne 1 -or $manifest.version -notin @('0.6.0', '0.6.1', '0.6.2') -or $manifest.runtime.filename -ne ('hai-bridge-' + $manifest.version + '.tgz')) { throw 'Delivery manifest mismatch.' }
 $allowed = @($manifest.runtime.filename, 'shared-checks.mjs', 'windows-shared-upgrade.ps1', 'README.md')
 if ($manifest.files.Count -ne $allowed.Count -or @($manifest.files.name | Sort-Object -Unique).Count -ne $allowed.Count) { throw 'Unexpected delivery file set.' }
 foreach ($file in $manifest.files) {

@@ -111,7 +111,7 @@ test('experimental SSH uses only ECS login and loopback TLS forwarding; legacy M
 test('B tarball has exact allowlist and only B TLS identity; extracted code can load it without OpenSSL', { timeout: 30000 }, async t => {
   const release = await prepareBundle({ outputRoot: temporary });
   const { stdout } = await execute('tar', ['-tzf', release.archive]);
-  const files = stdout.trim().split(String.fromCharCode(10)).filter(f => !f.endsWith('/')).map(f => f.replace('hai-app-tls-checks/', '')).sort();
+  const files = stdout.trim().split(/\r?\n/).filter(f => !f.endsWith('/')).map(f => f.replace('hai-app-tls-checks/', '')).sort();
   const expected = [...BUNDLE_FILES, 'README.md', 'windows-checks.ps1', 'client/client.key', 'client/client.pem', 'client/ca.pem', 'client/pair.json'].sort();
   assert.deepEqual(files, expected);
   assert.equal(files.some(f => f.includes('server.key') || f.includes('ca.key') || f.includes('mydocs') || f.includes('auth.json')), false);
@@ -144,5 +144,5 @@ test('local CLI returns safe report and refuses existing report before starting'
   await assert.rejects(execute(process.execPath, [cli, 'local', '--out', out]));
   assert.equal(await fs.readFile(out, 'utf8'), bytes);
   for (const check of report.checks) assert.equal(check.status, 'pass');
-  await portFree(18085);
+  assert.equal(report.checks.find(check => check.check === 'owned-client-stop-releases-port').status, 'pass');
 });

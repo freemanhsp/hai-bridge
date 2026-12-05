@@ -1,10 +1,12 @@
 # 本地安装与版本交付
 
+当前版本 0.6.2：B 工具入口默认 --approve-for-me 自动审核，显式权限/审批选择优先。使用原 client.json 和设备身份升级即可；无需重新邀请或批准，也不更改普通 Codex 的 Plus 登录。
+
 2026-11-29：当前0.6.1增加A短命令haib publish/use-publisher，[Mac安装步骤与独立升级限制](mac-publisher.md)。B0.6.0无需为了此次入口改动更新。以下当前安装示例使用0.6.1；原0.6.0/0.5.1历史产物不覆盖。
 
 2026-11-26：当前0.6.0将haib拆分为独立共享桥接/工具，包含TUI、累计历史与[Windows一次升级](shared-upgrade.md)。沿用原配置/批准，不改A/ECS。程序不会自动更新到其他设备；核对具体包哈希/HEAD/dirty，不只看版本号。
 
-当前可安装版本hai-bridge 0.6.1，需要Node.js 22+和npm；真实中转另需OpenSSH，B工具另需Codex（A不需）。没有第三方npm依赖，不捆绑Node.js。private=true，不发布npm或上传凭据；公开运行包可按用户授权交付。[日常启动](daily-start.md)。
+当前可安装版本hai-bridge 0.6.2，需要Node.js 22+和npm；真实中转另需OpenSSH，B工具另需Codex（A不需）。没有第三方npm依赖，不捆绑Node.js。private=true，不发布npm或上传凭据；公开运行包可按用户授权交付。[日常启动](daily-start.md)。
 
 2026-11-25：0.5.1新增 haib 短命令、use-client 原配置路径指针及 Windows 实测权限参数。已有Windows设备按[升级步骤](windows-upgrade.md)仅更新程序并选择原真实配置，设备密钥/批准和A协议不变；旧包不会自动更新。配对与程序分开交付，见[凭据说明](credentials.md)。
 
@@ -18,11 +20,11 @@ npm run pack
 npm run pack:shared
 ~~~
 
-pack离线运行npm，禁用生命周期脚本。每次按实际版本在.local/artifacts/hai-bridge-版本-随机后缀/创建新目录，不覆盖旧产物。普通包交付以下三个文件；pack:shared支持0.6.0/0.6.1，另生成外层hai-bridge-版本-shared-delivery.tgz、SHARED-SHA256SUMS和delivery-release.json，只需传一个外层tgz与可信外层哈希。外层含普通包、两个公开检查/升级脚本、README和固定哈希清单；不改变普通npm包白名单，不带凭据。
+pack离线运行npm，禁用生命周期脚本。每次按实际版本在.local/artifacts/hai-bridge-版本-随机后缀/创建新目录，不覆盖旧产物。普通包交付以下三个文件；pack:shared支持0.6.0/0.6.1/0.6.2，另生成外层hai-bridge-版本-shared-delivery.tgz、SHARED-SHA256SUMS和delivery-release.json，只需传一个外层tgz与可信外层哈希。外层含普通包、两个公开检查/升级脚本、README和固定哈希清单；不改变普通npm包白名单，不带凭据。
 
 归档时发现Node22/npm10的目录打包会无视ignore-scripts执行prepare。现在在调用npm前拒绝pack/install生命周期hook，避免依赖此标志单独防护；正常npm run publish快捷入口保留。没有自动执行或删除用户脚本。
 
-- hai-bridge-0.6.1.tgz：本次可安装包。
+- hai-bridge-0.6.2.tgz：本次可安装包。
 - SHA256SUMS：安装包 SHA-256。
 - release.json：版本、Node.js 要求、SHA-256、文件清单；能查询 Git 时另记录 git_commit 和 git_dirty。
 
@@ -38,7 +40,7 @@ Mac / WSL，在三个文件所在目录：
 
 ~~~sh
 shasum -a 256 -c SHA256SUMS
-npm install --global --offline --ignore-scripts --no-audit --no-fund ./hai-bridge-0.6.1.tgz
+npm install --global --offline --ignore-scripts --no-audit --no-fund ./hai-bridge-0.6.2.tgz
 hai-bridge --version
 hai-bridge version --json
 ~~~
@@ -46,9 +48,9 @@ hai-bridge version --json
 WSL 若无 shasum，可用 sha256sum -c SHA256SUMS。Windows PowerShell，在文件所在目录：
 
 ~~~powershell
-Get-FileHash ./hai-bridge-0.6.1.tgz -Algorithm SHA256
+Get-FileHash ./hai-bridge-0.6.2.tgz -Algorithm SHA256
 Get-Content .\SHA256SUMS
-npm.cmd install --global --offline --ignore-scripts --no-audit --no-fund ./hai-bridge-0.6.1.tgz
+npm.cmd install --global --offline --ignore-scripts --no-audit --no-fund ./hai-bridge-0.6.2.tgz
 hai-bridge.cmd --version
 hai-bridge.cmd version --json
 ~~~
